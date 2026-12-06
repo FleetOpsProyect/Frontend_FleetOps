@@ -50,7 +50,6 @@ export function DriverRoutesView() {
     activeRoute,
     assignments,
     profile,
-    vehiclesById,
     loading,
     routesError,
     assignmentsError,
@@ -82,34 +81,6 @@ export function DriverRoutesView() {
   const activeCoords = extractCoords(activeRoute);
   const selectedCoords = extractCoords(selectedRoute);
 
-  const renderVehicleSummary = (vehicleId?: string | null, fallbackType?: string | null) => {
-    if (!vehicleId) {
-      return (
-        <div>
-          <p className="text-xs font-medium text-slate-800">
-            {fallbackType ? getVehicleTypeLabel(fallbackType) : 'Sin asignar'}
-          </p>
-        </div>
-      );
-    }
-    const info = vehiclesById[vehicleId];
-    const matchedAssign = assignments.find((a) => a.vehicle_id === vehicleId);
-    const title = info
-      ? `${info.plate} · ${info.brand}${info.model ? ` ${info.model}` : ''}`
-      : fallbackType || matchedAssign?.vehicle_type
-        ? getVehicleTypeLabel(fallbackType || matchedAssign?.vehicle_type || '')
-        : 'Vehículo asignado';
-
-    return (
-      <div className="min-w-0">
-        <p className="truncate text-xs font-medium text-slate-900">{title}</p>
-        <p className="truncate text-[11px] text-slate-400 tabular-nums" title={vehicleId}>
-          {formatShortId(vehicleId)}
-        </p>
-      </div>
-    );
-  };
-
   const assignmentColumns: TableColumn<Assignment>[] = [
     {
       key: 'id',
@@ -123,7 +94,14 @@ export function DriverRoutesView() {
     {
       key: 'vehicle',
       header: 'Vehículo',
-      render: (row) => renderVehicleSummary(row.vehicle_id, row.vehicle_type),
+      render: (row) => (
+        <div>
+          <p className="text-sm text-slate-800">{getVehicleTypeLabel(row.vehicle_type)}</p>
+          <p className="text-xs text-slate-500 tabular-nums">
+            {row.vehicle_id ? formatShortId(row.vehicle_id) : 'Sin asignar'}
+          </p>
+        </div>
+      ),
     },
     {
       key: 'dates',
@@ -202,7 +180,11 @@ export function DriverRoutesView() {
     {
       key: 'vehiculo',
       header: 'Vehículo',
-      render: (row) => renderVehicleSummary(row.vehiculo_id),
+      render: (row) => (
+        <span className="text-xs text-slate-600 tabular-nums" title={row.vehiculo_id}>
+          {formatShortId(row.vehiculo_id)}
+        </span>
+      ),
     },
     {
       key: 'inicio',
@@ -314,7 +296,9 @@ export function DriverRoutesView() {
                 </div>
                 <div>
                   <dt className="text-slate-500">Vehículo</dt>
-                  <dd className="mt-0.5">{renderVehicleSummary(activeRoute.vehiculo_id)}</dd>
+                  <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
+                    {activeRoute.vehiculo_id}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-slate-500">Hora de inicio</dt>
@@ -615,7 +599,9 @@ export function DriverRoutesView() {
               </div>
               <div>
                 <dt className="text-slate-500">Vehículo</dt>
-                <dd className="mt-0.5">{renderVehicleSummary(selectedRoute.vehiculo_id)}</dd>
+                <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
+                  {selectedRoute.vehiculo_id}
+                </dd>
               </div>
               <div>
                 <dt className="text-slate-500">Hora inicio</dt>

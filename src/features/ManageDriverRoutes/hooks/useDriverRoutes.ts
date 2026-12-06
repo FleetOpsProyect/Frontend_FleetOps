@@ -6,7 +6,6 @@ import type {
   Driver,
   NormalizedApiError,
   RouteRecord,
-  Vehicle,
 } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import {
@@ -15,7 +14,6 @@ import {
   fetchOwnDriverProfile,
   fetchRouteByAssignment,
   fetchRouteById,
-  fetchVehicleById,
   finishRouteOrder,
   startRouteOrder,
 } from '../services/driverRoutesService';
@@ -32,7 +30,6 @@ export function useDriverRoutes() {
   const [activeRoute, setActiveRoute] = useState<RouteRecord | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [profile, setProfile] = useState<Driver | null>(null);
-  const [vehiclesById, setVehiclesById] = useState<Record<string, Vehicle>>({});
 
   const [loading, setLoading] = useState(true);
   const [routesError, setRoutesError] = useState<NormalizedApiError | null>(null);
@@ -99,33 +96,6 @@ export function useDriverRoutes() {
     }
 
     setLoading(false);
-
-    // Resuelve placa y marca por vehículo de forma silenciosa (si el rol tiene permiso en GET /vehicles/{id})
-    const ids = new Set<string>();
-    if (routesRes.status === 'fulfilled') {
-      routesRes.value.forEach((r) => {
-        if (r.vehiculo_id) ids.add(r.vehiculo_id);
-      });
-    }
-    if (assignRes.status === 'fulfilled') {
-      assignRes.value.forEach((a) => {
-        if (a.vehicle_id) ids.add(a.vehicle_id);
-      });
-    }
-    if (ids.size > 0) {
-      const settled = await Promise.allSettled(
-        Array.from(ids).map(async (id) => ({ id, vehicle: await fetchVehicleById(id) })),
-      );
-      const map: Record<string, Vehicle> = {};
-      settled.forEach((entry) => {
-        if (entry.status === 'fulfilled') {
-          map[entry.value.id] = entry.value.vehicle;
-        }
-      });
-      if (Object.keys(map).length > 0) {
-        setVehiclesById((prev) => ({ ...prev, ...map }));
-      }
-    }
   }, [session?.driverId]);
 
   useEffect(() => {
@@ -241,7 +211,6 @@ export function useDriverRoutes() {
     assignments,
     pendingAssignments,
     profile,
-    vehiclesById,
     loading,
     routesError,
     assignmentsError,
