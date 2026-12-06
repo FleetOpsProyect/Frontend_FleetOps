@@ -236,7 +236,8 @@ export function NotificationsInboxView() {
           </div>
         ) : (
           <>
-            <ul className="divide-y divide-slate-200">
+            <div className="notifications-inbox-scroll max-h-[calc(100vh-380px)] min-h-[280px] overflow-y-auto">
+              <ul className="divide-y divide-slate-200">
               {notifications.map((item) => {
                 const isPending = (item.acknowledgement_status ?? '').toUpperCase() === 'PENDING';
                 const isSelected = selectedNotification?.notification_id === item.notification_id;
@@ -332,7 +333,8 @@ export function NotificationsInboxView() {
                   </li>
                 );
               })}
-            </ul>
+              </ul>
+            </div>
 
             {totalPages > 1 ? (
               <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-5 py-2.5 text-xs text-slate-600">
