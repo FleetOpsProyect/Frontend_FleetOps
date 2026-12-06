@@ -14,6 +14,7 @@ import { DataTable, type TableColumn } from '../../../shared/components/DataTabl
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { Input } from '../../../shared/components/Input';
 import { LoadingState } from '../../../shared/components/LoadingState';
+import { MapPicker } from '../../../shared/components/MapPicker';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { RouteMapPreview } from '../../../shared/components/RouteMapPreview';
@@ -358,6 +359,24 @@ export function DriverRoutesView() {
               ) : null}
 
               <form onSubmit={handleCloseRoute} noValidate className="space-y-3.5">
+                <MapPicker
+                  label="Seleccionar punto de destino en el mapa (opcional)"
+                  hint="Haz clic en el mapa para llenar latitud y longitud, o déjalo vacío para cálculo automático."
+                  lat={destLat.trim() !== '' ? Number(destLat) : null}
+                  lon={destLon.trim() !== '' ? Number(destLon) : null}
+                  originLat={activeCoords.originLat}
+                  originLon={activeCoords.originLon}
+                  onChange={(coords) => {
+                    if (!coords) {
+                      setDestLat('');
+                      setDestLon('');
+                    } else {
+                      setDestLat(String(coords.lat));
+                      setDestLon(String(coords.lon));
+                    }
+                  }}
+                />
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Input
                     label="Latitud destino (opcional)"

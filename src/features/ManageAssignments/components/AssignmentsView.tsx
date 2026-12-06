@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FiEye, FiPlus, FiRefreshCw, FiRotateCcw, FiXCircle } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
@@ -5,6 +6,7 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { Input } from '../../../shared/components/Input';
+import { MapPicker } from '../../../shared/components/MapPicker';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { StatCard } from '../../../shared/components/StatCard';
@@ -24,6 +26,7 @@ import {
 import '../styles/assignments.css';
 
 export function AssignmentsView() {
+  const [plannedDest, setPlannedDest] = useState<{ lat: number; lon: number } | null>(null);
   const {
     assignments,
     counters,
@@ -296,6 +299,15 @@ export function AssignmentsView() {
               required
             />
           </div>
+
+          <MapPicker
+            label="Ubicación de destino referencial (opcional)"
+            hint="Marca en el mapa el punto aproximado de la diligencia para referencia operativa."
+            lat={plannedDest?.lat ?? null}
+            lon={plannedDest?.lon ?? null}
+            onChange={setPlannedDest}
+            heightClass="h-44"
+          />
         </form>
       </Modal>
 
