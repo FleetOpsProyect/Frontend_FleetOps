@@ -1,16 +1,23 @@
 import { NavLink } from 'react-router-dom';
-import { FiLogOut, FiX } from 'react-icons/fi';
+import { FiChevronLeft, FiLogOut, FiX } from 'react-icons/fi';
 import { getNavigationForRole } from '../../router/routes.config';
 import { useAuth } from '../context/AuthContext';
 import { getRoleLabel } from '../utils/roles';
 import { FleetOpsLogo } from './FleetOpsLogo';
 
 interface SidebarProps {
+  desktopOpen: boolean;
+  onToggleDesktop: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
 }
 
-export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
+export function Sidebar({
+  desktopOpen,
+  onToggleDesktop,
+  mobileOpen,
+  onCloseMobile,
+}: SidebarProps) {
   const { session, logout } = useAuth();
   if (!session) return null;
 
@@ -24,7 +31,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const content = (
     <div className="flex h-full flex-col justify-between bg-[#0F172A] text-slate-300">
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <FleetOpsLogo className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
@@ -36,6 +43,17 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
               </p>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={onToggleDesktop}
+            aria-label="Ocultar barra lateral"
+            title="Ocultar menú lateral"
+            className="hidden rounded p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:inline-flex cursor-pointer"
+          >
+            <FiChevronLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+
           <button
             type="button"
             onClick={onCloseMobile}
@@ -99,16 +117,23 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
 
   return (
     <>
-      <aside className="hidden w-60 shrink-0 lg:block">{content}</aside>
+      <aside
+        aria-hidden={!desktopOpen}
+        className={`fixed top-0 left-0 z-40 hidden h-screen w-60 transition-transform duration-200 lg:block ${
+          desktopOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {content}
+      </aside>
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/50"
+            className="fixed inset-0 bg-white/25 backdrop-blur-[3px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-64 max-w-[82vw]">{content}</aside>
+          <aside className="relative z-10 h-screen w-64 max-w-[82vw]">{content}</aside>
         </div>
       ) : null}
     </>

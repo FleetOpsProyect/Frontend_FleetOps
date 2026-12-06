@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 
 interface ModalProps {
@@ -42,9 +43,9 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-white/20 p-4 backdrop-blur-[3px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -53,7 +54,7 @@ export function Modal({
       }}
     >
       <div
-        className={`fleet-modal-in flex max-h-[88vh] w-full flex-col rounded-lg border border-slate-200 bg-white overscroll-contain ${SIZE_MAP[size]}`}
+        className={`fleet-modal-in flex max-h-[86vh] w-full flex-col rounded-lg border border-slate-200 bg-white shadow-lg overscroll-contain ${SIZE_MAP[size]}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
@@ -78,6 +79,7 @@ export function Modal({
           </div>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
