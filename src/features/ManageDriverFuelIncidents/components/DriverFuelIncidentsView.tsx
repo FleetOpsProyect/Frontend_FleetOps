@@ -1,15 +1,18 @@
+import { useState } from 'react';
 import { FiAlertTriangle, FiDroplet, FiRefreshCw } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { Input } from '../../../shared/components/Input';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { TabNav } from '../../../shared/components/TabNav';
 import { TextArea } from '../../../shared/components/TextArea';
 import { formatCurrencyCOP, formatNumber, formatShortId } from '../../../shared/utils/formatters';
 import { useDriverFuelIncidents } from '../hooks/useDriverFuelIncidents';
 import '../styles/fuelIncidents.css';
 
 export function DriverFuelIncidentsView() {
+  const [activeTab, setActiveTab] = useState<'fuel' | 'incident'>('fuel');
   const {
     activeRoute,
     loadingContext,
@@ -63,9 +66,17 @@ export function DriverFuelIncidentsView() {
         />
       ) : null}
 
-      <div className="fuel-incidents-grid">
-        {/* Registro de Combustible (G8) */}
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
+      <TabNav
+        activeTab={activeTab}
+        onChange={(id) => setActiveTab(id as 'fuel' | 'incident')}
+        tabs={[
+          { id: 'fuel', label: 'Registrar combustible' },
+          { id: 'incident', label: 'Reportar incidente' },
+        ]}
+      />
+
+      {activeTab === 'fuel' ? (
+        <section className="max-w-2xl rounded-lg border border-slate-200 bg-white p-5">
           <div className="mb-4 border-b border-slate-100 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">
               Registrar tanqueo de combustible
@@ -168,9 +179,8 @@ export function DriverFuelIncidentsView() {
             </div>
           ) : null}
         </section>
-
-        {/* Reporte de Incidentes (G5) */}
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
+      ) : (
+        <section className="max-w-2xl rounded-lg border border-slate-200 bg-white p-5">
           <div className="mb-4 border-b border-slate-100 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">Reportar incidente en ruta</h2>
             <p className="mt-0.5 text-xs text-slate-500">
@@ -264,7 +274,7 @@ export function DriverFuelIncidentsView() {
             </div>
           ) : null}
         </section>
-      </div>
+      )}
 
       <ConfirmDialog
         open={confirmSevereOpen}
