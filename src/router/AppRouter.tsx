@@ -88,7 +88,7 @@ export function AppRouter() {
           <Route
             path="/vehiculos"
             element={
-              <PrivateRoute allowedRoles={['FLEET_ADMIN', 'MAINTENANCE_TECHNICIAN', 'MANAGEMENT']}>
+              <PrivateRoute allowedRoles={['FLEET_ADMIN']}>
                 <VehiclesPage />
               </PrivateRoute>
             }
@@ -97,7 +97,7 @@ export function AppRouter() {
           <Route
             path="/conductores-documentacion"
             element={
-              <PrivateRoute allowedRoles={['FLEET_ADMIN', 'MANAGEMENT']}>
+              <PrivateRoute allowedRoles={['FLEET_ADMIN']}>
                 <DriversDocsPage />
               </PrivateRoute>
             }

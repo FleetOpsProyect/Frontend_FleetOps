@@ -48,14 +48,14 @@ export const APP_NAVIGATION: NavRouteItem[] = [
     label: 'Inventario de vehículos',
     section: 'Administración de flota',
     icon: FiTruck,
-    allowedRoles: ['FLEET_ADMIN', 'MAINTENANCE_TECHNICIAN', 'MANAGEMENT'],
+    allowedRoles: ['FLEET_ADMIN'],
   },
   {
     path: '/conductores-documentacion',
     label: 'Conductores y documentos',
     section: 'Administración de flota',
     icon: FiUsers,
-    allowedRoles: ['FLEET_ADMIN', 'MANAGEMENT'],
+    allowedRoles: ['FLEET_ADMIN'],
   },
   {
     path: '/asignaciones',

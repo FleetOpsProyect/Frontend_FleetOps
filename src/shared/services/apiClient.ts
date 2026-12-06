@@ -15,14 +15,17 @@ function generateCorrelationId(): string {
   });
 }
 
-function getStoredToken(): string | null {
+function getStoredSessionMeta(): { idToken: string | null; isDidacticNoAuth: boolean } {
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { idToken?: string };
-    return parsed.idToken ?? null;
+    if (!raw) return { idToken: null, isDidacticNoAuth: false };
+    const parsed = JSON.parse(raw) as { idToken?: string; isDidacticNoAuth?: boolean };
+    return {
+      idToken: parsed.idToken ?? null,
+      isDidacticNoAuth: Boolean(parsed.isDidacticNoAuth),
+    };
   } catch {
-    return null;
+    return { idToken: null, isDidacticNoAuth: false };
   }
 }
 
@@ -40,9 +43,9 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = getStoredToken();
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+  const { idToken } = getStoredSessionMeta();
+  if (idToken) {
+    config.headers.Authorization = `Bearer ${idToken}`;
   }
   if (!config.headers['X-Correlation-Id']) {
     config.headers['X-Correlation-Id'] = generateCorrelationId();
@@ -54,7 +57,8 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const normalized = normalizeApiError(error);
-    if (normalized.status === 401 && typeof window !== 'undefined') {
+    const { isDidacticNoAuth } = getStoredSessionMeta();
+    if (normalized.status === 401 && !isDidacticNoAuth && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
     }
     return Promise.reject(normalized);

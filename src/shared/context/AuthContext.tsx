@@ -25,7 +25,7 @@ function loadStoredSession(): AuthSession | null {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AuthSession;
-    if (!parsed.idToken || isSessionExpired(parsed)) {
+    if ((!parsed.idToken && !parsed.isDidacticNoAuth) || isSessionExpired(parsed)) {
       localStorage.removeItem(SESSION_STORAGE_KEY);
       return null;
     }

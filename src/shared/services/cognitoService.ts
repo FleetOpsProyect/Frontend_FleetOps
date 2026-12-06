@@ -8,6 +8,8 @@ const COGNITO_URL =
 const COGNITO_CLIENT_ID =
   import.meta.env.VITE_COGNITO_CLIENT_ID || '2o56a6s9hml2mv078c983mqt5n';
 
+export const DIDACTIC_NO_AUTH_USERNAME = 'demo_sin_permisos';
+
 export interface RolePresetAccount {
   key: string;
   label: string;
@@ -15,6 +17,7 @@ export interface RolePresetAccount {
   username: string;
   password: string;
   note?: string;
+  isDidacticNoAuth?: boolean;
 }
 
 export const ROLE_PRESET_ACCOUNTS: RolePresetAccount[] = [
@@ -76,6 +79,15 @@ export const ROLE_PRESET_ACCOUNTS: RolePresetAccount[] = [
     username: import.meta.env.VITE_EMPLOYEE_USER || 'employee1',
     password: import.meta.env.VITE_EMPLOYEE_PASSWORD || '',
   },
+  {
+    key: 'demo_sin_permisos',
+    label: 'Prueba didáctica: Admin sin credenciales (401/403)',
+    role: 'FLEET_ADMIN',
+    username: DIDACTIC_NO_AUTH_USERNAME,
+    password: 'sin-credenciales-demo',
+    note: 'Abre vistas de administrador sin token válido para demostrar rechazo del API Gateway',
+    isDidacticNoAuth: true,
+  },
 ];
 
 interface DecodedJwtClaims {
@@ -105,10 +117,27 @@ export function isSessionExpired(session: AuthSession | null): boolean {
   return Date.now() >= session.expiresAt * 1000 - 30_000;
 }
 
+export function createDidacticNoAuthSession(): AuthSession {
+  return {
+    idToken: '',
+    username: DIDACTIC_NO_AUTH_USERNAME,
+    email: 'demo.sinpermisos@fleetcorp.com.co',
+    sub: 'didactic-no-auth',
+    role: 'FLEET_ADMIN',
+    groups: ['FLEET_ADMIN'],
+    driverId: null,
+    expiresAt: Math.floor(Date.now() / 1000) + 3600,
+    isDidacticNoAuth: true,
+  };
+}
+
 export async function authenticateWithCognito(
   username: string,
   password: string,
 ): Promise<AuthSession> {
+  if (username.trim() === DIDACTIC_NO_AUTH_USERNAME) {
+    return createDidacticNoAuthSession();
+  }
   try {
     const response = await axios.post<{
       AuthenticationResult?: { IdToken?: string; AccessToken?: string };

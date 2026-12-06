@@ -15,6 +15,7 @@ export interface AuthSession {
   groups: string[];
   driverId: string | null;
   expiresAt: number;
+  isDidacticNoAuth?: boolean;
 }
 
 export interface ApiFieldError {
