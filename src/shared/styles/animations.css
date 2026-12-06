@@ -1,24 +1,22 @@
-/* Animaciones breves y sutiles de aparición, carga y hover */
+/* Animaciones breves y sutiles de aparición, carga, panel lateral y hover */
 
 @keyframes fleetFadeIn {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
-@keyframes fleetModalIn {
+@keyframes fleetDrawerIn {
   from {
-    opacity: 0;
-    transform: scale(0.985) translateY(6px);
+    opacity: 0.7;
+    transform: translateX(100%);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translateX(0);
   }
 }
 
@@ -52,11 +50,11 @@
 }
 
 .fleet-fade-in {
-  animation: fleetFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fleetFadeIn 180ms ease-out;
 }
 
-.fleet-modal-in {
-  animation: fleetModalIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.fleet-drawer-in {
+  animation: fleetDrawerIn 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .fleet-toast-in {
@@ -90,7 +88,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .fleet-fade-in,
-  .fleet-modal-in,
+  .fleet-drawer-in,
   .fleet-toast-in,
   .fleet-skeleton {
     animation: none;

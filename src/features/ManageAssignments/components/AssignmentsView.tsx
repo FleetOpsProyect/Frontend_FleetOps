@@ -163,7 +163,7 @@ export function AssignmentsView() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Pendientes" value={counters.pending} tone="warning" />
         <StatCard label="En curso" value={counters.inProgress} tone="positive" />
         <StatCard label="Finalizadas" value={counters.finished} />

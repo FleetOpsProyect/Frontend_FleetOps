@@ -184,7 +184,7 @@ export function VehiclesView() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total flota" value={formatInteger(totals.fleetTotal)} />
         <StatCard
           label="Disponibles (activos)"
@@ -434,7 +434,7 @@ export function VehiclesView() {
       >
         {detailVehicle ? (
           <div className="space-y-5">
-            <dl className="grid grid-cols-2 gap-3 rounded-md border border-slate-100 bg-slate-50 p-4 text-xs sm:grid-cols-3">
+            <dl className="grid grid-cols-1 gap-3 rounded-md border border-slate-100 bg-slate-50 p-4 text-xs sm:grid-cols-2">
               <div>
                 <dt className="text-slate-500">Marca y modelo</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">

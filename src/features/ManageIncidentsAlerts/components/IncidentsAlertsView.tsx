@@ -134,7 +134,7 @@ export function IncidentsAlertsView() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Incidentes graves"
           value={bySeverity.severe}
@@ -231,7 +231,7 @@ export function IncidentsAlertsView() {
         <section className="rounded-lg border border-slate-200 bg-white p-4">
           <div className="mb-3 flex flex-col gap-2 border-b border-slate-100 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">Bandeja de alertas tempranas</h2>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <CustomSelect
                 value={notifSeverity}
                 options={NOTIFICATION_SEVERITY_OPTIONS}

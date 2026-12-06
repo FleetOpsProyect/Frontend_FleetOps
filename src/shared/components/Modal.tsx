@@ -13,11 +13,15 @@ interface ModalProps {
 }
 
 const SIZE_MAP = {
-  sm: 'max-w-md',
-  md: 'max-w-lg',
-  lg: 'max-w-2xl',
+  sm: 'sm:max-w-md',
+  md: 'sm:max-w-lg',
+  lg: 'sm:max-w-xl',
 };
 
+/**
+ * Panel lateral derecho (drawer) con fondo desenfocado sin oscurecimiento,
+ * altura completa del viewport y adaptación responsive a pantalla completa en móvil.
+ */
 export function Modal({
   open,
   onClose,
@@ -45,7 +49,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-white/20 p-4 backdrop-blur-[3px]"
+      className="fixed inset-0 z-30 flex justify-end bg-white/20 backdrop-blur-[3px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -53,32 +57,36 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div
-        className={`fleet-modal-in flex max-h-[86vh] w-full flex-col rounded-lg border border-slate-200 bg-white shadow-lg overscroll-contain ${SIZE_MAP[size]}`}
+      <aside
+        className={`fleet-drawer-in flex h-screen w-full flex-col border-l border-slate-200 bg-white shadow-xl overscroll-contain ${SIZE_MAP[size]}`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            {subtitle ? <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p> : null}
+            {subtitle ? (
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-500 break-words">
+                {subtitle}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar ventana"
+            aria-label="Cerrar panel"
             className="rounded-md p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer"
           >
             <FiX className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-4 overscroll-contain">{children}</div>
+        <div className="flex-1 overflow-y-auto px-5 py-5 overscroll-contain">{children}</div>
 
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-slate-50/70 px-5 py-3.5">
             {footer}
           </div>
         ) : null}
-      </div>
+      </aside>
     </div>,
     document.body,
   );

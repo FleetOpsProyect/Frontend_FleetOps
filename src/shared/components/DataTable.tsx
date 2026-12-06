@@ -27,6 +27,8 @@ interface DataTableProps<T> {
   onPageChange?: (nextPage: number) => void;
 }
 
+const ACTION_KEYS = new Set(['actions', 'action', 'detalle']);
+
 export function DataTable<T>({
   columns,
   rows,
@@ -59,9 +61,50 @@ export function DataTable<T>({
   const startIdx = showPagination ? page * size + 1 : 1;
   const endIdx = showPagination ? Math.min(total, (page + 1) * size) : rows.length;
 
+  const dataColumns = columns.filter((c) => !ACTION_KEYS.has(c.key));
+  const actionColumn = columns.find((c) => ACTION_KEYS.has(c.key));
+
   return (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-      <div className="overflow-x-auto">
+      {/* Vista móvil en tarjetas apiladas */}
+      <div className="divide-y divide-slate-200 md:hidden">
+        {rows.map((row) => {
+          const id = rowKey(row);
+          const isSelected = selectedRowKey === id;
+          return (
+            <div
+              key={id}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              className={`space-y-2.5 p-4 ${onRowClick ? 'cursor-pointer' : ''} ${
+                isSelected ? 'bg-slate-50' : 'bg-white'
+              }`}
+            >
+              <dl className="space-y-2">
+                {dataColumns.map((col) => (
+                  <div
+                    key={col.key}
+                    className="flex items-start justify-between gap-3 text-xs"
+                  >
+                    <dt className="shrink-0 font-medium text-slate-500">{col.header}</dt>
+                    <dd className="min-w-0 text-right text-slate-800">{col.render(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {actionColumn ? (
+                <div
+                  className="flex flex-wrap items-center justify-end gap-1 border-t border-slate-100 pt-2.5"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {actionColumn.render(row)}
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Vista escritorio y tablet en tabla */}
+      <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50">
@@ -108,11 +151,11 @@ export function DataTable<T>({
       </div>
 
       {showPagination ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-500">
+        <div className="flex flex-col gap-2.5 border-t border-slate-200 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span className="tabular-nums">
             Mostrando {startIdx}–{endIdx} de {total} registros
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 sm:justify-end">
             <Button
               variant="secondary"
               size="sm"
@@ -123,7 +166,7 @@ export function DataTable<T>({
               Anterior
             </Button>
             <span className="px-1.5 tabular-nums text-slate-700">
-              Página {page + 1} de {totalPages}
+              {page + 1} / {totalPages}
             </span>
             <Button
               variant="secondary"

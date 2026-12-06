@@ -433,7 +433,7 @@ export function MaintenanceView() {
 
                     {isTechnician && selectedOrder.status === 'EN_PROCESO' ? (
                       <form onSubmit={handleAddLog} className="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <CustomSelect
                             label="Tipo de nota"
                             value={logType}

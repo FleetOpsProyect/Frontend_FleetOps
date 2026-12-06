@@ -528,8 +528,8 @@ export function DriversDocsView() {
           <section className="space-y-3">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-sm font-semibold text-slate-900">Documentos próximos a vencer</h2>
-              <div className="flex items-center gap-2">
-                <div className="w-44">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="w-full sm:w-44">
                   <CustomSelect
                     value={horizonDays}
                     options={HORIZON_OPTIONS}

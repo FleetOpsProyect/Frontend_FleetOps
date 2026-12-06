@@ -14,7 +14,7 @@ export function TabNav({ tabs, activeTab, onChange }: TabNavProps) {
   return (
     <div
       role="tablist"
-      className="mb-5 flex flex-wrap gap-1 border-b border-slate-200"
+      className="mb-5 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-200"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
@@ -25,7 +25,7 @@ export function TabNav({ tabs, activeTab, onChange }: TabNavProps) {
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
-            className={`-mb-px border-b-2 px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 cursor-pointer ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 cursor-pointer ${
               isActive
                 ? 'border-[#15803D] text-slate-900'
                 : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'

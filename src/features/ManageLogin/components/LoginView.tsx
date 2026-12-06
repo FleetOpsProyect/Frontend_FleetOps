@@ -33,7 +33,7 @@ export function LoginView() {
   return (
     <div className="grid min-h-screen grid-cols-1 bg-white lg:grid-cols-12">
       {/* Panel institucional izquierdo */}
-      <section className="login-split-brand flex flex-col justify-between px-8 py-10 text-slate-200 lg:col-span-5 lg:px-12 lg:py-12">
+      <section className="login-split-brand flex flex-col justify-between px-5 py-7 text-slate-200 sm:px-8 sm:py-9 lg:col-span-5 lg:px-12 lg:py-12">
         <img
           src="/images/login-fleet-hero.jpg"
           alt="Centro logístico de flota corporativa FleetCorp"
@@ -55,7 +55,7 @@ export function LoginView() {
           </div>
         </div>
 
-        <div className="relative z-10 my-10 space-y-4">
+        <div className="relative z-10 my-5 space-y-2.5 lg:my-10 lg:space-y-4">
           <h1 className="text-xl font-semibold leading-snug tracking-tight text-white">
             Gestión centralizada de flotas corporativas
           </h1>
@@ -82,8 +82,8 @@ export function LoginView() {
       </section>
 
       {/* Formulario de acceso */}
-      <section className="flex items-center justify-center bg-[#F8FAFC] px-6 py-10 lg:col-span-7">
-        <div className="fleet-fade-in w-full max-w-md rounded-lg border border-slate-200 bg-white p-7">
+      <section className="flex items-center justify-center bg-[#F8FAFC] px-4 py-8 sm:px-6 lg:col-span-7 lg:py-10">
+        <div className="fleet-fade-in w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 sm:p-7">
           <div className="mb-6">
             <h2 className="text-lg font-semibold tracking-tight text-slate-900">Iniciar sesión</h2>
             <p className="mt-1 text-xs text-slate-500">
