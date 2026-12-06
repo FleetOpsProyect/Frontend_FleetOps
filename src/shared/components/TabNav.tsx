@@ -1,3 +1,5 @@
+import { CustomSelect } from './CustomSelect';
+
 interface TabItem {
   id: string;
   label: string;
@@ -12,41 +14,59 @@ interface TabNavProps {
 }
 
 export function TabNav({ tabs, activeTab, onChange }: TabNavProps) {
+  const selectOptions = tabs.map((tab) => ({
+    value: tab.id,
+    label: `${tab.indicator ? '● ' : ''}${tab.label}${typeof tab.count === 'number' ? ` (${tab.count})` : ''}`,
+  }));
+
   return (
-    <div
-      role="tablist"
-      className="mb-5 flex flex-nowrap gap-1 overflow-x-auto border-b border-slate-200"
-    >
-      {tabs.map((tab) => {
-        const isActive = tab.id === activeTab;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            onClick={() => onChange(tab.id)}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 cursor-pointer ${
-              isActive
-                ? 'border-[#15803D] text-slate-900'
-                : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
-            }`}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              {tab.indicator ? (
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                />
+    <div className="mb-5">
+      {/* Móvil: selector desplegable nativo de sección para evitar scroll horizontal incómodo */}
+      <div className="sm:hidden">
+        <CustomSelect
+          label="Sección"
+          value={activeTab}
+          options={selectOptions}
+          onChange={onChange}
+        />
+      </div>
+
+      {/* Tablet y escritorio: pestañas horizontales limpias sin barras de scroll verticales */}
+      <div
+        role="tablist"
+        className="hidden flex-wrap items-center gap-1 border-b border-slate-200 sm:flex"
+      >
+        {tabs.map((tab) => {
+          const isActive = tab.id === activeTab;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onChange(tab.id)}
+              className={`shrink-0 whitespace-nowrap border-b-2 px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 cursor-pointer ${
+                isActive
+                  ? 'border-[#15803D] text-slate-900'
+                  : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                {tab.indicator ? (
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                  />
+                ) : null}
+                <span>{tab.label}</span>
+              </span>
+              {typeof tab.count === 'number' ? (
+                <span className="ml-1.5 text-slate-400 tabular-nums">({tab.count})</span>
               ) : null}
-              <span>{tab.label}</span>
-            </span>
-            {typeof tab.count === 'number' ? (
-              <span className="ml-1.5 text-slate-400 tabular-nums">({tab.count})</span>
-            ) : null}
-          </button>
-        );
-      })}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
