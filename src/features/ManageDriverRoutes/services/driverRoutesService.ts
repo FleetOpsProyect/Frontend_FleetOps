@@ -1,5 +1,5 @@
 import { apiClient } from '../../../shared/services/apiClient';
-import type { Assignment, Driver, RouteRecord } from '../../../shared/types/domain';
+import type { Assignment, Driver, RouteRecord, Vehicle } from '../../../shared/types/domain';
 import { extractArray } from '../../../shared/utils/validators';
 
 export async function fetchMyRoutes(estado?: string): Promise<RouteRecord[]> {
@@ -55,5 +55,10 @@ export async function fetchDriverAssignments(driverId?: string | null): Promise<
 
 export async function fetchOwnDriverProfile(driverId: string): Promise<Driver> {
   const { data } = await apiClient.get<Driver>(`/drivers/${encodeURIComponent(driverId)}`);
+  return data;
+}
+
+export async function fetchVehicleById(vehicleId: string): Promise<Vehicle> {
+  const { data } = await apiClient.get<Vehicle>(`/vehicles/${encodeURIComponent(vehicleId)}`);
   return data;
 }

@@ -2,6 +2,7 @@ interface TabItem {
   id: string;
   label: string;
   count?: number;
+  indicator?: boolean;
 }
 
 interface TabNavProps {
@@ -31,7 +32,15 @@ export function TabNav({ tabs, activeTab, onChange }: TabNavProps) {
                 : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800'
             }`}
           >
-            <span>{tab.label}</span>
+            <span className="inline-flex items-center gap-1.5">
+              {tab.indicator ? (
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                />
+              ) : null}
+              <span>{tab.label}</span>
+            </span>
             {typeof tab.count === 'number' ? (
               <span className="ml-1.5 text-slate-400 tabular-nums">({tab.count})</span>
             ) : null}

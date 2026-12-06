@@ -18,7 +18,6 @@ import { MapPicker } from '../../../shared/components/MapPicker';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { RouteMapPreview } from '../../../shared/components/RouteMapPreview';
-import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
 import { TabNav } from '../../../shared/components/TabNav';
 import type { Assignment, RouteRecord } from '../../../shared/types/domain';
@@ -50,8 +49,8 @@ export function DriverRoutesView() {
     closedRoutes,
     activeRoute,
     assignments,
-    pendingAssignments,
     profile,
+    vehiclesById,
     loading,
     routesError,
     assignmentsError,
@@ -83,6 +82,34 @@ export function DriverRoutesView() {
   const activeCoords = extractCoords(activeRoute);
   const selectedCoords = extractCoords(selectedRoute);
 
+  const renderVehicleSummary = (vehicleId?: string | null, fallbackType?: string | null) => {
+    if (!vehicleId) {
+      return (
+        <div>
+          <p className="text-xs font-medium text-slate-800">
+            {fallbackType ? getVehicleTypeLabel(fallbackType) : 'Sin asignar'}
+          </p>
+        </div>
+      );
+    }
+    const info = vehiclesById[vehicleId];
+    const matchedAssign = assignments.find((a) => a.vehicle_id === vehicleId);
+    const title = info
+      ? `${info.plate} · ${info.brand}${info.model ? ` ${info.model}` : ''}`
+      : fallbackType || matchedAssign?.vehicle_type
+        ? getVehicleTypeLabel(fallbackType || matchedAssign?.vehicle_type || '')
+        : 'Vehículo asignado';
+
+    return (
+      <div className="min-w-0">
+        <p className="truncate text-xs font-medium text-slate-900">{title}</p>
+        <p className="truncate text-[11px] text-slate-400 tabular-nums" title={vehicleId}>
+          {formatShortId(vehicleId)}
+        </p>
+      </div>
+    );
+  };
+
   const assignmentColumns: TableColumn<Assignment>[] = [
     {
       key: 'id',
@@ -96,14 +123,7 @@ export function DriverRoutesView() {
     {
       key: 'vehicle',
       header: 'Vehículo',
-      render: (row) => (
-        <div>
-          <p className="text-sm text-slate-800">{getVehicleTypeLabel(row.vehicle_type)}</p>
-          <p className="text-xs text-slate-500 tabular-nums">
-            {row.vehicle_id ? formatShortId(row.vehicle_id) : 'Sin asignar'}
-          </p>
-        </div>
-      ),
+      render: (row) => renderVehicleSummary(row.vehicle_id, row.vehicle_type),
     },
     {
       key: 'dates',
@@ -182,11 +202,7 @@ export function DriverRoutesView() {
     {
       key: 'vehiculo',
       header: 'Vehículo',
-      render: (row) => (
-        <span className="text-xs text-slate-600 tabular-nums" title={row.vehiculo_id}>
-          {formatShortId(row.vehiculo_id)}
-        </span>
-      ),
+      render: (row) => renderVehicleSummary(row.vehiculo_id),
     },
     {
       key: 'inicio',
@@ -248,31 +264,11 @@ export function DriverRoutesView() {
         />
       ) : null}
 
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatCard
-          label="Estado de ruta actual"
-          value={activeRoute ? 'En curso' : 'Sin ruta activa'}
-          helper={activeRoute ? `Asignación ${formatShortId(activeRoute.asignacion_id)}` : 'Disponible para iniciar'}
-          tone={activeRoute ? 'positive' : 'default'}
-        />
-        <StatCard
-          label="Asignaciones pendientes"
-          value={pendingAssignments.length}
-          helper="Listas para iniciar recorrido"
-          tone={pendingAssignments.length > 0 ? 'warning' : 'default'}
-        />
-        <StatCard
-          label="Rutas registradas"
-          value={routes.length}
-          helper="Historial propio de recorridos"
-        />
-      </div>
-
       <TabNav
         activeTab={activeTab}
         onChange={(id) => setActiveTab(id as DriverRoutesTab)}
         tabs={[
-          { id: 'active', label: 'Ruta actual' },
+          { id: 'active', label: 'Ruta actual', indicator: Boolean(activeRoute) },
           { id: 'assignments', label: 'Mis asignaciones', count: assignments.length },
           { id: 'history', label: 'Historial de rutas', count: routes.length },
           { id: 'profile', label: 'Mi perfil operativo' },
@@ -318,9 +314,7 @@ export function DriverRoutesView() {
                 </div>
                 <div>
                   <dt className="text-slate-500">Vehículo</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                    {activeRoute.vehiculo_id}
-                  </dd>
+                  <dd className="mt-0.5">{renderVehicleSummary(activeRoute.vehiculo_id)}</dd>
                 </div>
                 <div>
                   <dt className="text-slate-500">Hora de inicio</dt>
@@ -621,9 +615,7 @@ export function DriverRoutesView() {
               </div>
               <div>
                 <dt className="text-slate-500">Vehículo</dt>
-                <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                  {selectedRoute.vehiculo_id}
-                </dd>
+                <dd className="mt-0.5">{renderVehicleSummary(selectedRoute.vehiculo_id)}</dd>
               </div>
               <div>
                 <dt className="text-slate-500">Hora inicio</dt>
