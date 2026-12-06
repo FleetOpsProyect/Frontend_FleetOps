@@ -236,7 +236,7 @@ export function NotificationsInboxView() {
           </div>
         ) : (
           <>
-            <div className="notifications-inbox-scroll max-h-[calc(100vh-380px)] min-h-[280px] overflow-y-auto">
+            <div className="notifications-inbox-scroll max-h-[calc(100vh-330px)] min-h-[280px] overflow-y-auto">
               <ul className="divide-y divide-slate-200">
               {notifications.map((item) => {
                 const isPending = (item.acknowledgement_status ?? '').toUpperCase() === 'PENDING';
@@ -249,9 +249,9 @@ export function NotificationsInboxView() {
                   <li
                     key={item.notification_id}
                     onClick={() => setSelectedNotification(item)}
-                    className={`notifications-inbox-row cursor-pointer border-l-[3px] px-5 py-3.5 ${
+                    className={`notifications-inbox-row cursor-pointer border-l-2 px-5 py-3.5 ${
                       isPending
-                        ? 'notifications-inbox-row--unread border-l-[#15803D]'
+                        ? 'notifications-inbox-row--unread border-l-emerald-600/55'
                         : 'notifications-inbox-row--read border-l-transparent'
                     } ${isSelected ? 'notifications-inbox-row--selected' : ''}`}
                   >

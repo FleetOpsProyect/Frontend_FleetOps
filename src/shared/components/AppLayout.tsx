@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { FiMenu, FiSidebar } from 'react-icons/fi';
-import { Footer } from './Footer';
 import { Sidebar } from './Sidebar';
 
 interface AppLayoutProps {
@@ -63,7 +62,6 @@ export function AppLayout({ children }: AppLayoutProps) {
         >
           {children}
         </main>
-        <Footer />
       </div>
     </div>
   );
