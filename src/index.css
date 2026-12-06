@@ -47,11 +47,15 @@
   }
 }
 
+.fleet-map-minimal .leaflet-tile-pane {
+  filter: grayscale(0.88) brightness(1.04) contrast(0.92);
+}
+
 .fleet-map-picker.leaflet-container {
   cursor: crosshair !important;
 }
 
-.fleet-map-picker .leaflet-control-zoom a {
+.fleet-map-minimal .leaflet-control-zoom a {
   color: #334155;
   border-color: #E2E8F0;
 }

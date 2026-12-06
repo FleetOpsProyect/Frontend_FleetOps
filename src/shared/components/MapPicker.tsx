@@ -4,7 +4,7 @@ import L from 'leaflet';
 import { FiMapPin, FiMaximize2, FiMinimize2, FiX } from 'react-icons/fi';
 
 const CALI_CENTER: [number, number] = [3.4516, -76.532];
-const POSITRON_TILES = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 function createMinimalPin(color: string) {
   return L.divIcon({
@@ -62,8 +62,7 @@ function InteractiveMapCanvas({
       attributionControl: false,
     });
 
-    L.tileLayer(POSITRON_TILES, {
-      subdomains: 'abcd',
+    L.tileLayer(OSM_TILES, {
       maxZoom: 19,
     }).addTo(map);
 
@@ -131,7 +130,7 @@ function InteractiveMapCanvas({
     }
   }, [lat, lon, originLat, originLon, hasValue]);
 
-  return <div ref={containerRef} className={`fleet-map-picker w-full ${className}`} />;
+  return <div ref={containerRef} className={`fleet-map-minimal fleet-map-picker w-full ${className}`} />;
 }
 
 interface MapPickerProps {

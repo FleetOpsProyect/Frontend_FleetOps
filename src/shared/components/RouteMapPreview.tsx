@@ -45,9 +45,9 @@ export function RouteMapPreview({
       attributionControl: true,
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      attribution: '&copy; OpenStreetMap',
     }).addTo(map);
 
     L.marker([oLat, oLon], { icon: createAnchorIcon('#0F172A') })
@@ -84,7 +84,7 @@ export function RouteMapPreview({
     <div className="relative z-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50">
       <div
         ref={containerRef}
-        className="h-48 w-full"
+        className="fleet-map-minimal h-48 w-full"
         role="img"
         aria-label="Mapa geoespacial del recorrido"
       />
