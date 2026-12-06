@@ -3,6 +3,7 @@ import {
   FiActivity,
   FiAlertTriangle,
   FiBarChart2,
+  FiBell,
   FiClipboard,
   FiDroplet,
   FiFileText,
@@ -72,11 +73,18 @@ export const APP_NAVIGATION: NavRouteItem[] = [
     allowedRoles: ['MAINTENANCE_TECHNICIAN', 'FLEET_ADMIN'],
   },
   {
-    path: '/incidentes-alertas',
-    label: 'Incidentes y alertas',
+    path: '/incidentes',
+    label: 'Incidentes en ruta',
     section: 'Taller e incidentes',
     icon: FiAlertTriangle,
     allowedRoles: ['FLEET_ADMIN', 'MAINTENANCE_TECHNICIAN', 'MANAGEMENT'],
+  },
+  {
+    path: '/notificaciones',
+    label: 'Bandeja de alertas',
+    section: 'Taller e incidentes',
+    icon: FiBell,
+    allowedRoles: ['FLEET_ADMIN', 'MANAGEMENT'],
   },
   {
     path: '/telemetria-combustible',

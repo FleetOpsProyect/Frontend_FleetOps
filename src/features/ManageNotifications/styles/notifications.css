@@ -1,0 +1,19 @@
+.notifications-inbox-row {
+  transition: background-color 140ms ease;
+}
+
+.notifications-inbox-row:hover {
+  background-color: #f8fafc;
+}
+
+.notifications-inbox-row--unread {
+  background-color: #ffffff;
+}
+
+.notifications-inbox-row--read {
+  background-color: #f8fafc;
+}
+
+.notifications-inbox-row--selected {
+  background-color: #f0fdf4 !important;
+}

@@ -4,6 +4,7 @@ import { getNavigationForRole } from '../../router/routes.config';
 import { useAuth } from '../context/AuthContext';
 import { getRoleLabel } from '../utils/roles';
 import { FleetOpsLogo } from './FleetOpsLogo';
+import { SidebarNotificationsBell } from './SidebarNotificationsBell';
 
 interface SidebarProps {
   desktopOpen: boolean;
@@ -97,6 +98,10 @@ export function Sidebar({
           ))}
         </nav>
       </div>
+
+      {session.role === 'FLEET_ADMIN' || session.role === 'MANAGEMENT' ? (
+        <SidebarNotificationsBell onNavigate={onCloseMobile} />
+      ) : null}
 
       <div className="border-t border-slate-800 px-4 py-3.5">
         <div className="mb-2.5 min-w-0">

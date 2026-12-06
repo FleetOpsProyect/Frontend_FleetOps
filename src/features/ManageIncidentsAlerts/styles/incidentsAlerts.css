@@ -1,12 +1,1 @@
-.incidents-alerts-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.25rem;
-}
-
-@media (min-width: 1024px) {
-  .incidents-alerts-grid {
-    grid-template-columns: 1.35fr 1fr;
-    align-items: start;
-  }
-}
+/* Estilos específicos de la vista de incidentes */

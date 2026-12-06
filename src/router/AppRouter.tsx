@@ -31,6 +31,9 @@ const MaintenancePage = lazy(() =>
 const IncidentsAlertsPage = lazy(() =>
   import('../page/IncidentsAlertsPage').then((m) => ({ default: m.IncidentsAlertsPage })),
 );
+const NotificationsPage = lazy(() =>
+  import('../page/NotificationsPage').then((m) => ({ default: m.NotificationsPage })),
+);
 const TelemetryAuditPage = lazy(() =>
   import('../page/TelemetryAuditPage').then((m) => ({ default: m.TelemetryAuditPage })),
 );
@@ -122,13 +125,24 @@ export function AppRouter() {
           />
 
           <Route
-            path="/incidentes-alertas"
+            path="/incidentes"
             element={
               <PrivateRoute allowedRoles={['FLEET_ADMIN', 'MAINTENANCE_TECHNICIAN', 'MANAGEMENT']}>
                 <IncidentsAlertsPage />
               </PrivateRoute>
             }
           />
+
+          <Route
+            path="/notificaciones"
+            element={
+              <PrivateRoute allowedRoles={['FLEET_ADMIN', 'MANAGEMENT']}>
+                <NotificationsPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route path="/incidentes-alertas" element={<Navigate to="/incidentes" replace />} />
 
           <Route
             path="/telemetria-combustible"
