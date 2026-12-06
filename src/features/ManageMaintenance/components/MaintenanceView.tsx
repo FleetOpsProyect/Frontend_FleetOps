@@ -543,8 +543,22 @@ export function MaintenanceView() {
         onClose={() => setOrderModalOpen(false)}
         title="Registrar orden manual de mantenimiento"
         subtitle="El vehículo debe estar en estado Activo y sin otra orden abierta."
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setOrderModalOpen(false)}
+              disabled={creatingOrder}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" form="create-order-form" loading={creatingOrder}>
+              Crear orden
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleCreateOrder} noValidate className="space-y-4">
+        <form id="create-order-form" onSubmit={handleCreateOrder} noValidate className="space-y-4">
           <Input
             label="Código del vehículo"
             name="orderVehicleId"
@@ -579,18 +593,6 @@ export function MaintenanceView() {
             error={orderFormErrors.description}
             required
           />
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button
-              variant="secondary"
-              onClick={() => setOrderModalOpen(false)}
-              disabled={creatingOrder}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" loading={creatingOrder}>
-              Crear orden
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -599,8 +601,18 @@ export function MaintenanceView() {
         open={ruleModalOpen}
         onClose={() => setRuleModalOpen(false)}
         title="Crear regla de inspección preventiva"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRuleModalOpen(false)} disabled={savingRule}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="create-rule-form" loading={savingRule}>
+              Guardar regla
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleCreateRule} noValidate className="space-y-4">
+        <form id="create-rule-form" onSubmit={handleCreateRule} noValidate className="space-y-4">
           <CustomSelect
             label="Alcance de la regla"
             value={ruleForm.scope_type}
@@ -644,14 +656,6 @@ export function MaintenanceView() {
               onChange={(e) => setRuleForm((p) => ({ ...p, time_interval_days: e.target.value }))}
             />
           </div>
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button variant="secondary" onClick={() => setRuleModalOpen(false)} disabled={savingRule}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={savingRule}>
-              Guardar regla
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -660,8 +664,18 @@ export function MaintenanceView() {
         open={techModalOpen}
         onClose={() => setTechModalOpen(false)}
         title="Registrar técnico de mantenimiento"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setTechModalOpen(false)} disabled={savingTech}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="create-tech-form" loading={savingTech}>
+              Guardar técnico
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleCreateTechnician} noValidate className="space-y-4">
+        <form id="create-tech-form" onSubmit={handleCreateTechnician} noValidate className="space-y-4">
           <Input
             label="Nombre completo"
             name="techName"
@@ -687,14 +701,6 @@ export function MaintenanceView() {
             value={techForm.phone_number}
             onChange={(e) => setTechForm((p) => ({ ...p, phone_number: e.target.value }))}
           />
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button variant="secondary" onClick={() => setTechModalOpen(false)} disabled={savingTech}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={savingTech}>
-              Guardar técnico
-            </Button>
-          </div>
         </form>
       </Modal>
 

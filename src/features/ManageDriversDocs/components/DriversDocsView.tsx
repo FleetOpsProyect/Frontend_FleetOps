@@ -578,8 +578,22 @@ export function DriversDocsView() {
             ? 'El conductor inicia en estado Activo. Luego podrás registrar su licencia.'
             : 'El documento de identidad y el estado operativo no se editan desde este formulario.'
         }
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setDriverModalMode(null)}
+              disabled={savingDriver}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" form="save-driver-form" loading={savingDriver}>
+              {savingDriver ? 'Guardando…' : 'Guardar conductor'}
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleSaveDriver} noValidate className="space-y-4">
+        <form id="save-driver-form" onSubmit={handleSaveDriver} noValidate className="space-y-4">
           <Input
             label="Nombre completo"
             name="full_name"
@@ -620,18 +634,6 @@ export function DriversDocsView() {
             value={driverForm.phone}
             onChange={(e) => setDriverForm((p) => ({ ...p, phone: e.target.value }))}
           />
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button
-              variant="secondary"
-              onClick={() => setDriverModalMode(null)}
-              disabled={savingDriver}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" loading={savingDriver}>
-              {savingDriver ? 'Guardando…' : 'Guardar conductor'}
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -642,21 +644,8 @@ export function DriversDocsView() {
         title="Registrar alta médica"
         subtitle={medicalTarget ? `Conductor: ${medicalTarget.full_name}` : undefined}
         size="sm"
-      >
-        <div className="space-y-4">
-          <p className="text-xs leading-relaxed text-slate-600">
-            Al registrar el alta médica se levanta la inhabilitación por incidente grave. Si los
-            documentos del conductor están vigentes, volverá automáticamente a estado Activo.
-          </p>
-          <TextArea
-            label="Notas del parte médico (opcional)"
-            name="medicalNotes"
-            maxLength={500}
-            placeholder="Ej. Alta médica emitida por ARL sin restricciones…"
-            value={medicalNotes}
-            onChange={(e) => setMedicalNotes(e.target.value)}
-          />
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+        footer={
+          <>
             <Button
               variant="secondary"
               onClick={() => setMedicalTarget(null)}
@@ -671,7 +660,22 @@ export function DriversDocsView() {
             >
               Confirmar alta médica
             </Button>
-          </div>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-xs leading-relaxed text-slate-600">
+            Al registrar el alta médica se levanta la inhabilitación por incidente grave. Si los
+            documentos del conductor están vigentes, volverá automáticamente a estado Activo.
+          </p>
+          <TextArea
+            label="Notas del parte médico (opcional)"
+            name="medicalNotes"
+            maxLength={500}
+            placeholder="Ej. Alta médica emitida por ARL sin restricciones…"
+            value={medicalNotes}
+            onChange={(e) => setMedicalNotes(e.target.value)}
+          />
         </div>
       </Modal>
 
@@ -682,8 +686,18 @@ export function DriversDocsView() {
         title="Registrar documento legal"
         subtitle="Vincula SOAT, tecnomecánica, tarjeta de propiedad o licencia al vehículo o conductor correspondiente."
         size="lg"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDocModalOpen(false)} disabled={savingDoc}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="save-document-form" loading={savingDoc}>
+              {savingDoc ? 'Registrando…' : 'Registrar documento'}
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleSaveDocument} noValidate className="space-y-4">
+        <form id="save-document-form" onSubmit={handleSaveDocument} noValidate className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <CustomSelect
               label="Tipo de documento"
@@ -755,15 +769,6 @@ export function DriversDocsView() {
               required
             />
           ) : null}
-
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button variant="secondary" onClick={() => setDocModalOpen(false)} disabled={savingDoc}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={savingDoc}>
-              {savingDoc ? 'Registrando…' : 'Registrar documento'}
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -777,8 +782,18 @@ export function DriversDocsView() {
             ? `Reemplazará ${getDocumentTypeLabel(renewTarget.document_type)} (${renewTarget.document_number})`
             : undefined
         }
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRenewTarget(null)} disabled={renewing}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="renew-document-form" loading={renewing}>
+              Confirmar renovación
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleRenewDoc} noValidate className="space-y-4">
+        <form id="renew-document-form" onSubmit={handleRenewDoc} noValidate className="space-y-4">
           <Input
             label="Nuevo número de documento"
             name="renewNumber"
@@ -819,14 +834,6 @@ export function DriversDocsView() {
               onChange={(v) => setRenewForm((p) => ({ ...p, license_category: v }))}
             />
           ) : null}
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button variant="secondary" onClick={() => setRenewTarget(null)} disabled={renewing}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={renewing}>
-              Confirmar renovación
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -837,8 +844,22 @@ export function DriversDocsView() {
         title="Anular documento registrado por error"
         subtitle={cancelDocTarget ? cancelDocTarget.document_number : undefined}
         size="sm"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setCancelDocTarget(null)}
+              disabled={cancellingDoc}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" form="cancel-document-form" variant="danger" loading={cancellingDoc}>
+              Anular documento
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleCancelDocument} className="space-y-4">
+        <form id="cancel-document-form" onSubmit={handleCancelDocument} className="space-y-4">
           <TextArea
             label="Motivo de anulación (10 a 200 caracteres)"
             name="cancelReason"
@@ -849,18 +870,6 @@ export function DriversDocsView() {
             onChange={(e) => setCancelReason(e.target.value)}
             required
           />
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button
-              variant="secondary"
-              onClick={() => setCancelDocTarget(null)}
-              disabled={cancellingDoc}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" variant="danger" loading={cancellingDoc}>
-              Anular documento
-            </Button>
-          </div>
         </form>
       </Modal>
     </div>

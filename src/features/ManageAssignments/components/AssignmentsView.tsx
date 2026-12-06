@@ -247,8 +247,18 @@ export function AssignmentsView() {
         onClose={() => setCreateOpen(false)}
         title="Crear asignación de vehículo"
         subtitle="El servicio verifica automáticamente vehículos y conductores aptos hasta la fecha fin."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCreateOpen(false)} disabled={creating}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="create-assignment-form" loading={creating}>
+              {creating ? 'Creando…' : 'Confirmar asignación'}
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleCreate} noValidate className="space-y-4">
+        <form id="create-assignment-form" onSubmit={handleCreate} noValidate className="space-y-4">
           <Input
             label="Identificador de empleado solicitante"
             name="employee_id"
@@ -285,14 +295,6 @@ export function AssignmentsView() {
               error={formErrors.end_date}
               required
             />
-          </div>
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button variant="secondary" onClick={() => setCreateOpen(false)} disabled={creating}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={creating}>
-              {creating ? 'Creando…' : 'Confirmar asignación'}
-            </Button>
           </div>
         </form>
       </Modal>

@@ -346,8 +346,22 @@ export function IncidentsAlertsView() {
         onClose={() => setManualModalOpen(false)}
         title="Emitir notificación operativa manual"
         subtitle="Se encola en el despachador de alertas y queda visible en el tablero de seguimiento."
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => setManualModalOpen(false)}
+              disabled={sendingManual}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" form="manual-alert-form" loading={sendingManual}>
+              Emitir alerta
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleSendManual} noValidate className="space-y-4">
+        <form id="manual-alert-form" onSubmit={handleSendManual} noValidate className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <CustomSelect
               label="Tipo de alerta"
@@ -389,18 +403,6 @@ export function IncidentsAlertsView() {
             error={manualErrors.message}
             required
           />
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button
-              variant="secondary"
-              onClick={() => setManualModalOpen(false)}
-              disabled={sendingManual}
-            >
-              Cancelar
-            </Button>
-            <Button type="submit" loading={sendingManual}>
-              Emitir alerta
-            </Button>
-          </div>
         </form>
       </Modal>
     </div>

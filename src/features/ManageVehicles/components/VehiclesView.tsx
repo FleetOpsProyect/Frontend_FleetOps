@@ -272,8 +272,18 @@ export function VehiclesView() {
         title="Registrar vehículo"
         subtitle="El vehículo se creará en estado Activo y la placa se normalizará sin espacios ni guiones."
         size="lg"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setCreateOpen(false)} disabled={creating}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="create-vehicle-form" loading={creating}>
+              {creating ? 'Guardando…' : 'Registrar vehículo'}
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleCreate} noValidate className="space-y-4">
+        <form id="create-vehicle-form" onSubmit={handleCreate} noValidate className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               label="Placa"
@@ -350,15 +360,6 @@ export function VehiclesView() {
             onChange={(e) => setCreateForm((p) => ({ ...p, notes: e.target.value }))}
             error={createErrors.notes}
           />
-
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button variant="secondary" onClick={() => setCreateOpen(false)} disabled={creating}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={creating}>
-              {creating ? 'Guardando…' : 'Registrar vehículo'}
-            </Button>
-          </div>
         </form>
       </Modal>
 
@@ -368,8 +369,18 @@ export function VehiclesView() {
         onClose={() => setEditTarget(null)}
         title={editTarget ? `Editar vehículo ${editTarget.plate}` : 'Editar vehículo'}
         subtitle="La placa, el tipo, el odómetro y el estado son gestionados automáticamente por el sistema."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setEditTarget(null)} disabled={savingEdit}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="edit-vehicle-form" loading={savingEdit}>
+              {savingEdit ? 'Guardando…' : 'Guardar cambios'}
+            </Button>
+          </>
+        }
       >
-        <form onSubmit={handleSaveEdit} noValidate className="space-y-4">
+        <form id="edit-vehicle-form" onSubmit={handleSaveEdit} noValidate className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               label="Marca"
@@ -412,15 +423,6 @@ export function VehiclesView() {
             onChange={(e) => setEditForm((p) => ({ ...p, notes: e.target.value }))}
             error={editErrors.notes}
           />
-
-          <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
-            <Button variant="secondary" onClick={() => setEditTarget(null)} disabled={savingEdit}>
-              Cancelar
-            </Button>
-            <Button type="submit" loading={savingEdit}>
-              {savingEdit ? 'Guardando…' : 'Guardar cambios'}
-            </Button>
-          </div>
         </form>
       </Modal>
 
