@@ -30,6 +30,25 @@ import {
 } from '../utils/notificationsUtils';
 import '../styles/notifications.css';
 
+function formatCompactInboxDate(value?: string | null): string {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  const day = d.toLocaleDateString('es-CO', { day: '2-digit', month: 'short' }).replace('.', '');
+  const time = d.toLocaleTimeString('es-CO', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return `${day} · ${time}`;
+}
+
+function cleanSubject(subject?: string | null, fallbackType?: string | null): string {
+  const cleaned = (subject ?? '').replace(/\[FleetOps\]\s*/gi, '').trim();
+  if (cleaned) return cleaned;
+  return `${formatNotificationType(fallbackType)} — Alerta operativa`;
+}
+
 export function NotificationsInboxView() {
   const {
     isAdmin,
@@ -126,61 +145,63 @@ export function NotificationsInboxView() {
         />
       </div>
 
-      {/* Barra estilo bandeja de entrada (Gmail) */}
+      {/* Bandeja de entrada estilo Gmail */}
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-1 border-b border-slate-100 pb-2 lg:border-b-0 lg:pb-0">
-            {tabs.map((tab) => {
-              const active = ackTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setAckTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[#15803D] text-slate-900'
-                      : 'border-transparent text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <span>{tab.label}</span>
-                  {typeof tab.count === 'number' ? (
-                    <span
-                      className={`text-[11px] tabular-nums ${
-                        active ? 'font-semibold text-[#15803D]' : 'text-slate-400'
-                      }`}
-                    >
-                      {tab.count}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
+        {/* Fila 1: Pestañas limpias sin quiebre de línea */}
+        <div className="flex items-center gap-6 overflow-x-auto border-b border-slate-200 px-5">
+          {tabs.map((tab) => {
+            const active = ackTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setAckTab(tab.id)}
+                className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 py-3 text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#15803D] text-slate-900'
+                    : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {typeof tab.count === 'number' ? (
+                  <span
+                    className={`text-[11px] tabular-nums ${
+                      active ? 'font-semibold text-[#15803D]' : 'text-slate-400'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:items-center">
-            <div className="relative sm:col-span-3 lg:w-64">
-              <FiSearch
-                className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar asunto, mensaje o correo…"
-                aria-label="Buscar notificaciones"
-                className="w-full rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20"
-              />
-            </div>
-            <div className="lg:w-44">
+        {/* Fila 2: Buscador amplio + filtros con texto completo */}
+        <div className="flex flex-col gap-2.5 border-b border-slate-200 bg-slate-50/60 px-5 py-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 min-w-0">
+            <FiSearch
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Buscar por asunto, mensaje, placa o correo…"
+              aria-label="Buscar notificaciones"
+              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-9 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#15803D]/20"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0">
+            <div className="sm:w-48">
               <CustomSelect
                 value={severityFilter}
                 options={NOTIFICATION_SEVERITY_OPTIONS}
                 onChange={setSeverityFilter}
               />
             </div>
-            <div className="lg:w-44">
+            <div className="sm:w-48">
               <CustomSelect
                 value={typeFilter}
                 options={NOTIFICATION_TYPE_OPTIONS}
@@ -191,7 +212,7 @@ export function NotificationsInboxView() {
         </div>
 
         {error ? (
-          <div className="p-4">
+          <div className="p-5">
             <AlertBanner
               variant={error.isServiceUnavailable ? 'warning' : 'error'}
               title="No se pudo consultar la bandeja de notificaciones"
@@ -206,7 +227,7 @@ export function NotificationsInboxView() {
             <LoadingState rows={6} />
           </div>
         ) : notifications.length === 0 ? (
-          <div className="p-6">
+          <div className="p-8">
             <EmptyState
               icon={<FiInbox className="h-5 w-5" />}
               title="Bandeja vacía"
@@ -215,120 +236,97 @@ export function NotificationsInboxView() {
           </div>
         ) : (
           <>
-            {/* Encabezado de columnas en escritorio */}
-            <div className="hidden grid-cols-[120px_1fr_170px_110px_145px_96px] items-center gap-3 border-b border-slate-200 bg-slate-50/80 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-slate-500 lg:grid">
-              <span>Módulo</span>
-              <span>Asunto y detalle</span>
-              <span>Destinatario</span>
-              <span>Severidad</span>
-              <span>Fecha</span>
-              <span className="text-right">Acción</span>
-            </div>
-
             <ul className="divide-y divide-slate-200">
               {notifications.map((item) => {
                 const isPending = (item.acknowledgement_status ?? '').toUpperCase() === 'PENDING';
                 const isSelected = selectedNotification?.notification_id === item.notification_id;
-                const subjectText =
-                  item.subject?.replace(/^\[FleetOps\]\s*/i, '') ||
-                  `${formatNotificationType(item.type)} — Alerta operativa`;
+                const subjectText = cleanSubject(item.subject, item.type);
+                const recipientLabel =
+                  item.recipient_email || formatRecipientRole(item.recipient_role);
 
                 return (
                   <li
                     key={item.notification_id}
                     onClick={() => setSelectedNotification(item)}
-                    className={`notifications-inbox-row cursor-pointer border-l-2 px-4 py-3 ${
+                    className={`notifications-inbox-row cursor-pointer border-l-[3px] px-5 py-3.5 ${
                       isPending
                         ? 'notifications-inbox-row--unread border-l-[#15803D]'
                         : 'notifications-inbox-row--read border-l-transparent'
                     } ${isSelected ? 'notifications-inbox-row--selected' : ''}`}
                   >
-                    {/* Vista escritorio estilo fila Gmail */}
-                    <div className="hidden grid-cols-[120px_1fr_170px_110px_145px_96px] items-center gap-3 lg:grid">
-                      <span className="truncate text-xs font-medium text-slate-600">
-                        {formatNotificationType(item.type)}
-                      </span>
+                    <div className="flex items-start gap-4">
+                      {/* Columna 1: Módulo + Severidad (escritorio) */}
+                      <div className="hidden w-32 shrink-0 flex-col gap-1 pt-0.5 md:flex">
+                        <span className="truncate text-xs font-medium text-slate-700">
+                          {formatNotificationType(item.type)}
+                        </span>
+                        <StatusText status={item.severity} />
+                      </div>
 
-                      <div className="min-w-0">
+                      {/* Columna 2: Asunto + extracto (espacio principal estilo Gmail) */}
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-1 flex items-center justify-between gap-2 md:hidden">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-medium text-slate-500">
+                              {formatNotificationType(item.type)}
+                            </span>
+                            <StatusText status={item.severity} />
+                          </div>
+                          <span className="shrink-0 text-[11px] text-slate-400 tabular-nums">
+                            {formatCompactInboxDate(item.created_at)}
+                          </span>
+                        </div>
+
                         <p
-                          className={`truncate text-xs ${
+                          className={`truncate text-[13px] ${
                             isPending ? 'font-semibold text-slate-900' : 'font-normal text-slate-700'
                           }`}
                         >
                           {subjectText}
-                          <span className="font-normal text-slate-400"> — {item.message}</span>
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-slate-500">
+                          {item.message}
                         </p>
                       </div>
 
-                      <div className="min-w-0">
-                        <p className="truncate text-xs text-slate-600">
-                          {item.recipient_email || formatRecipientRole(item.recipient_role)}
-                        </p>
+                      {/* Columna 3: Fecha compacta + destinatario */}
+                      <div className="hidden w-36 shrink-0 flex-col items-end gap-0.5 pt-0.5 text-right sm:flex">
+                        <span
+                          className={`whitespace-nowrap text-xs tabular-nums ${
+                            isPending ? 'font-medium text-slate-800' : 'text-slate-500'
+                          }`}
+                        >
+                          {formatCompactInboxDate(item.created_at)}
+                        </span>
+                        <span className="max-w-full truncate text-[11px] text-slate-400">
+                          {recipientLabel}
+                        </span>
                       </div>
 
-                      <div>
-                        <StatusText status={item.severity} />
-                      </div>
-
-                      <span className="text-xs text-slate-500 tabular-nums">
-                        {formatDateTime(item.created_at)}
-                      </span>
-
+                      {/* Columna 4: Acción rápida discreta */}
                       <div
-                        className="flex justify-end"
+                        className="flex shrink-0 items-center self-center"
                         onClick={(e) => e.stopPropagation()}
                       >
                         {isPending ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            loading={ackingId === item.notification_id}
+                          <button
+                            type="button"
+                            disabled={ackingId === item.notification_id}
                             onClick={() => handleAck(item.notification_id)}
-                            icon={<FiCheck className="h-3.5 w-3.5" />}
+                            title="Marcar como leída"
+                            aria-label="Marcar como leída"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 transition-colors hover:border-[#15803D] hover:bg-emerald-50 hover:text-[#15803D] disabled:opacity-50 cursor-pointer"
                           >
-                            Leer
-                          </Button>
+                            <FiCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
                         ) : (
-                          <span className="text-[11px] text-slate-400">Confirmada</span>
+                          <span
+                            title="Confirmada"
+                            className="inline-flex h-8 w-8 items-center justify-center text-slate-300"
+                          >
+                            <FiCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                          </span>
                         )}
-                      </div>
-                    </div>
-
-                    {/* Vista móvil/tablet */}
-                    <div className="flex flex-col gap-1.5 lg:hidden">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
-                          {formatNotificationType(item.type)}
-                        </span>
-                        <span className="text-[11px] text-slate-400 tabular-nums">
-                          {formatDateTime(item.created_at)}
-                        </span>
-                      </div>
-                      <p
-                        className={`text-xs ${
-                          isPending ? 'font-semibold text-slate-900' : 'font-medium text-slate-700'
-                        }`}
-                      >
-                        {subjectText}
-                      </p>
-                      <p className="line-clamp-2 text-xs text-slate-500">{item.message}</p>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <StatusText status={item.severity} />
-                        <div onClick={(e) => e.stopPropagation()}>
-                          {isPending ? (
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              loading={ackingId === item.notification_id}
-                              onClick={() => handleAck(item.notification_id)}
-                              icon={<FiCheck className="h-3.5 w-3.5" />}
-                            >
-                              Confirmar
-                            </Button>
-                          ) : (
-                            <span className="text-[11px] text-slate-400">Confirmada</span>
-                          )}
-                        </div>
                       </div>
                     </div>
                   </li>
@@ -337,7 +335,7 @@ export function NotificationsInboxView() {
             </ul>
 
             {totalPages > 1 ? (
-              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-600">
+              <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-5 py-2.5 text-xs text-slate-600">
                 <span className="tabular-nums">
                   Página {page + 1} de {totalPages} ({total} registros)
                 </span>
@@ -365,13 +363,14 @@ export function NotificationsInboxView() {
         )}
       </div>
 
-      {/* Panel de lectura detallada estilo correo */}
+      {/* Panel lateral de lectura detallada */}
       <Modal
         open={Boolean(selectedNotification)}
         onClose={() => setSelectedNotification(null)}
         title={
-          selectedNotification?.subject?.replace(/^\[FleetOps\]\s*/i, '') ||
-          'Detalle de notificación'
+          selectedNotification
+            ? cleanSubject(selectedNotification.subject, selectedNotification.type)
+            : 'Detalle de notificación'
         }
         subtitle={
           selectedNotification
