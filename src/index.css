@@ -46,3 +46,12 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+.fleet-map-picker.leaflet-container {
+  cursor: crosshair !important;
+}
+
+.fleet-map-picker .leaflet-control-zoom a {
+  color: #334155;
+  border-color: #E2E8F0;
+}

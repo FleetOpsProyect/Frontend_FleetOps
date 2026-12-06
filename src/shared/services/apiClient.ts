@@ -29,9 +29,8 @@ function getStoredSessionMeta(): { idToken: string | null; isDidacticNoAuth: boo
   }
 }
 
-const baseURL = import.meta.env.DEV
-  ? '/api'
-  : (import.meta.env.VITE_API_GATEWAY_URL || 'https://pszxfbn1l0.execute-api.us-east-1.amazonaws.com');
+// Usa siempre /api: en local lo resuelve el proxy de Vite y en Vercel el rewrite de vercel.json (evita CORS)
+const baseURL = '/api';
 
 export const apiClient = axios.create({
   baseURL,

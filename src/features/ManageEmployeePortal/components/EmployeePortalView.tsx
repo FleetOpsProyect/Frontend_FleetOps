@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { FiRefreshCw, FiSend, FiXCircle } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
@@ -6,7 +5,6 @@ import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { Input } from '../../../shared/components/Input';
-import { MapPicker } from '../../../shared/components/MapPicker';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
@@ -30,7 +28,6 @@ const STATUS_OPTIONS = [
 ];
 
 export function EmployeePortalView() {
-  const [plannedDest, setPlannedDest] = useState<{ lat: number; lon: number } | null>(null);
   const {
     assignments,
     metrics,
@@ -197,15 +194,6 @@ export function EmployeePortalView() {
                 required
               />
             </div>
-
-            <MapPicker
-              label="Ubicación de destino en el mapa (opcional)"
-              hint="Selecciona en el mapa el punto aproximado donde requieres el traslado."
-              lat={plannedDest?.lat ?? null}
-              lon={plannedDest?.lon ?? null}
-              onChange={setPlannedDest}
-              heightClass="h-44"
-            />
 
             <Button
               type="submit"
