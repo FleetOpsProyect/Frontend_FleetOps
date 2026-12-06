@@ -1,0 +1,12 @@
+.telemetry-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .telemetry-split {
+    grid-template-columns: 1.45fr 1fr;
+    align-items: start;
+  }
+}

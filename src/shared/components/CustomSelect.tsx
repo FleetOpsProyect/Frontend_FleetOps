@@ -1,0 +1,183 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { FiCheck, FiChevronDown } from 'react-icons/fi';
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  description?: string;
+}
+
+interface CustomSelectProps {
+  label?: string;
+  value: string;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+  error?: string;
+  hint?: string;
+  disabled?: boolean;
+  required?: boolean;
+  className?: string;
+}
+
+export function CustomSelect({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Seleccionar…',
+  error,
+  hint,
+  disabled = false,
+  required = false,
+  className = '',
+}: CustomSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const listboxId = `${id}-listbox`;
+
+  const selectedOption = options.find((opt) => opt.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [open]);
+
+  const toggleOpen = () => {
+    if (disabled) return;
+    setOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        const idx = options.findIndex((o) => o.value === value);
+        setHighlightedIndex(idx >= 0 ? idx : 0);
+      }
+      return next;
+    });
+  };
+
+  const handleSelect = (optValue: string) => {
+    onChange(optValue);
+    setOpen(false);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (disabled) return;
+    if (event.key === 'Escape') {
+      setOpen(false);
+      return;
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        setHighlightedIndex(0);
+      } else {
+        setHighlightedIndex((prev) => (prev + 1) % Math.max(options.length, 1));
+      }
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!open) {
+        setOpen(true);
+        setHighlightedIndex(Math.max(options.length - 1, 0));
+      } else {
+        setHighlightedIndex((prev) => (prev <= 0 ? options.length - 1 : prev - 1));
+      }
+      return;
+    }
+    if ((event.key === 'Enter' || event.key === ' ') && open) {
+      event.preventDefault();
+      const option = options[highlightedIndex];
+      if (option) handleSelect(option.value);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className={`relative flex flex-col gap-1.5 ${className}`}>
+      {label ? (
+        <label htmlFor={id} className="text-xs font-medium text-slate-700">
+          {label}
+          {required ? <span className="text-red-700 ml-0.5">*</span> : null}
+        </label>
+      ) : null}
+
+      <button
+        id={id}
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listboxId}
+        onClick={toggleOpen}
+        onKeyDown={handleKeyDown}
+        className={`fleet-select-trigger flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-left text-sm focus-visible:outline-none disabled:bg-slate-50 disabled:text-slate-500 cursor-pointer ${
+          error ? 'border-red-500' : 'border-slate-300'
+        }`}
+      >
+        <span className={`truncate ${selectedOption ? 'text-slate-900' : 'text-slate-400'}`}>
+          {selectedOption ? selectedOption.label : placeholder}
+        </span>
+        <FiChevronDown
+          className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-150 ${
+            open ? 'rotate-180' : ''
+          }`}
+          aria-hidden="true"
+        />
+      </button>
+
+      {open ? (
+        <ul
+          id={listboxId}
+          role="listbox"
+          className="fleet-select-menu fleet-fade-in absolute top-full left-0 z-40 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-sm"
+        >
+          {options.length === 0 ? (
+            <li className="px-3 py-2 text-xs text-slate-500">Sin opciones disponibles</li>
+          ) : (
+            options.map((opt, idx) => {
+              const isSelected = opt.value === value;
+              return (
+                <li
+                  key={opt.value}
+                  role="option"
+                  aria-selected={isSelected}
+                  data-highlighted={idx === highlightedIndex}
+                  onMouseEnter={() => setHighlightedIndex(idx)}
+                  onClick={() => handleSelect(opt.value)}
+                  className="fleet-select-option flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm text-slate-700"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate">{opt.label}</div>
+                    {opt.description ? (
+                      <div className="truncate text-xs text-slate-500">{opt.description}</div>
+                    ) : null}
+                  </div>
+                  {isSelected ? (
+                    <FiCheck className="h-3.5 w-3.5 shrink-0 text-[#15803D]" aria-hidden="true" />
+                  ) : null}
+                </li>
+              );
+            })
+          )}
+        </ul>
+      ) : null}
+
+      {error ? (
+        <p role="alert" className="text-xs text-red-700">
+          {error}
+        </p>
+      ) : hint ? (
+        <p className="text-xs text-slate-500">{hint}</p>
+      ) : null}
+    </div>
+  );
+}

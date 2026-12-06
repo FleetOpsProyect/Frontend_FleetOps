@@ -1,0 +1,44 @@
+/* Estilos personalizados para selectores corporativos y listas desplegables */
+
+.fleet-select-trigger {
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.fleet-select-trigger:hover:not(:disabled) {
+  border-color: #94A3B8;
+}
+
+.fleet-select-trigger[aria-expanded='true'] {
+  border-color: #15803D;
+  box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.14);
+}
+
+.fleet-select-menu {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #CBD5E1 transparent;
+}
+
+.fleet-select-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.fleet-select-menu::-webkit-scrollbar-thumb {
+  background-color: #CBD5E1;
+  border-radius: 3px;
+}
+
+.fleet-select-option {
+  transition: background-color 110ms ease, color 110ms ease;
+}
+
+.fleet-select-option:hover,
+.fleet-select-option[data-highlighted='true'] {
+  background-color: #F1F5F9;
+}
+
+.fleet-select-option[aria-selected='true'] {
+  background-color: #F0FDF4;
+  color: #15803D;
+  font-weight: 500;
+}

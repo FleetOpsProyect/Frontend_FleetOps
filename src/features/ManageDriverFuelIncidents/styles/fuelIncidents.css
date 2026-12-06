@@ -1,0 +1,12 @@
+.fuel-incidents-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .fuel-incidents-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}

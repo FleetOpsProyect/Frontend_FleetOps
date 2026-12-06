@@ -1,0 +1,142 @@
+import type { ReactNode } from 'react';
+import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { Button } from './Button';
+import { EmptyState } from './EmptyState';
+import { LoadingState } from './LoadingState';
+
+export interface TableColumn<T> {
+  key: string;
+  header: string;
+  align?: 'left' | 'right';
+  render: (row: T) => ReactNode;
+  className?: string;
+}
+
+interface DataTableProps<T> {
+  columns: TableColumn<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  loading?: boolean;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  selectedRowKey?: string | null;
+  onRowClick?: (row: T) => void;
+  page?: number;
+  size?: number;
+  total?: number;
+  onPageChange?: (nextPage: number) => void;
+}
+
+export function DataTable<T>({
+  columns,
+  rows,
+  rowKey,
+  loading = false,
+  emptyTitle = 'No se encontraron registros',
+  emptyDescription = 'Ajusta los filtros o crea un nuevo registro para comenzar.',
+  selectedRowKey,
+  onRowClick,
+  page,
+  size,
+  total,
+  onPageChange,
+}: DataTableProps<T>) {
+  if (loading) {
+    return <LoadingState rows={5} />;
+  }
+
+  if (rows.length === 0) {
+    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+  }
+
+  const showPagination =
+    typeof page === 'number' &&
+    typeof size === 'number' &&
+    typeof total === 'number' &&
+    typeof onPageChange === 'function';
+
+  const totalPages = showPagination ? Math.max(1, Math.ceil(total / size)) : 1;
+  const startIdx = showPagination ? page * size + 1 : 1;
+  const endIdx = showPagination ? Math.min(total, (page + 1) * size) : rows.length;
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50">
+              {columns.map((col) => (
+                <th
+                  key={col.key}
+                  scope="col"
+                  className={`px-4 py-2.5 text-xs font-medium text-slate-500 whitespace-nowrap ${
+                    col.align === 'right' ? 'text-right' : 'text-left'
+                  } ${col.className ?? ''}`}
+                >
+                  {col.header}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((row) => {
+              const id = rowKey(row);
+              const isSelected = selectedRowKey === id;
+              return (
+                <tr
+                  key={id}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={`fleet-row-hover ${
+                    onRowClick ? 'cursor-pointer' : ''
+                  } ${isSelected ? 'bg-slate-50' : ''}`}
+                >
+                  {columns.map((col) => (
+                    <td
+                      key={col.key}
+                      className={`px-4 py-2.5 text-slate-700 align-middle ${
+                        col.align === 'right' ? 'text-right' : 'text-left'
+                      } ${col.className ?? ''}`}
+                    >
+                      {col.render(row)}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {showPagination ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-500">
+          <span className="tabular-nums">
+            Mostrando {startIdx}–{endIdx} de {total} registros
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page <= 0}
+              onClick={() => onPageChange(page - 1)}
+              icon={<FiChevronLeft className="h-3.5 w-3.5" />}
+            >
+              Anterior
+            </Button>
+            <span className="px-1.5 tabular-nums text-slate-700">
+              Página {page + 1} de {totalPages}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page + 1 >= totalPages}
+              onClick={() => onPageChange(page + 1)}
+            >
+              <span>Siguiente</span>
+              <FiChevronRight className="ml-1 inline h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

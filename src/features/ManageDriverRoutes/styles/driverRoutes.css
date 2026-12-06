@@ -1,0 +1,12 @@
+.driver-active-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1024px) {
+  .driver-active-grid {
+    grid-template-columns: 1.25fr 1fr;
+    align-items: start;
+  }
+}

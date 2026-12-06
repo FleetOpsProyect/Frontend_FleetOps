@@ -1,0 +1,47 @@
+@import "tailwindcss";
+@import "./shared/styles/animations.css";
+@import "./shared/styles/select.css";
+
+@layer base {
+  :root {
+    --fleet-bg: #F8FAFC;
+    --fleet-surface: #FFFFFF;
+    --fleet-sidebar: #0F172A;
+    --fleet-border: #E2E8F0;
+    --fleet-text: #0F172A;
+    --fleet-muted: #64748B;
+    --fleet-accent: #15803D;
+    --fleet-accent-hover: #166534;
+  }
+
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--fleet-bg);
+    color: var(--fleet-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

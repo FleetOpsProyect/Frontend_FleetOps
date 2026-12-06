@@ -1,0 +1,12 @@
+.assignments-filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+@media (min-width: 1024px) {
+  .assignments-filters {
+    grid-template-columns: 1.2fr 1fr 1fr 1fr auto;
+    align-items: end;
+  }
+}
