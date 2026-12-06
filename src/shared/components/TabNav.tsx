@@ -14,6 +14,7 @@ interface TabNavProps {
 }
 
 export function TabNav({ tabs, activeTab, onChange }: TabNavProps) {
+  const useMobileSelect = tabs.length > 2;
   const selectOptions = tabs.map((tab) => ({
     value: tab.id,
     label: `${tab.indicator ? '● ' : ''}${tab.label}${typeof tab.count === 'number' ? ` (${tab.count})` : ''}`,
@@ -21,20 +22,21 @@ export function TabNav({ tabs, activeTab, onChange }: TabNavProps) {
 
   return (
     <div className="mb-5">
-      {/* Móvil: selector desplegable nativo de sección para evitar scroll horizontal incómodo */}
-      <div className="sm:hidden">
-        <CustomSelect
-          label="Sección"
-          value={activeTab}
-          options={selectOptions}
-          onChange={onChange}
-        />
-      </div>
+      {/* Móvil: usa select solo cuando hay más de 2 pestañas; con 2 pestañas se dejan ambas visibles */}
+      {useMobileSelect ? (
+        <div className="sm:hidden">
+          <CustomSelect
+            label="Sección"
+            value={activeTab}
+            options={selectOptions}
+            onChange={onChange}
+          />
+        </div>
+      ) : null}
 
-      {/* Tablet y escritorio: pestañas horizontales limpias sin barras de scroll verticales */}
       <div
         role="tablist"
-        className="hidden flex-wrap items-center gap-1 border-b border-slate-200 sm:flex"
+        className={`${useMobileSelect ? 'hidden sm:flex' : 'flex'} flex-wrap items-center gap-1 border-b border-slate-200`}
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab;

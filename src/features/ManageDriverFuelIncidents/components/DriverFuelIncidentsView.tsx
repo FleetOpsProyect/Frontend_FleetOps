@@ -76,8 +76,8 @@ export function DriverFuelIncidentsView() {
       />
 
       {activeTab === 'fuel' ? (
-        <section className="max-w-2xl rounded-lg border border-slate-200 bg-white p-5">
-          <div className="mb-4 border-b border-slate-100 pb-3">
+        <section className="w-full rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="mb-5 border-b border-slate-100 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">
               Registrar tanqueo de combustible
             </h2>
@@ -88,17 +88,31 @@ export function DriverFuelIncidentsView() {
           </div>
 
           <form onSubmit={handleFuelSubmit} noValidate className="space-y-4">
-            <Input
-              label="ID de asignación en curso"
-              name="fuel_assignment_id"
-              placeholder="Código de la asignación activa…"
-              value={fuelForm.assignment_id}
-              onChange={(e) => setFuelForm((prev) => ({ ...prev, assignment_id: e.target.value }))}
-              error={fuelErrors.assignment_id}
-              required
-            />
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="ID de asignación en curso"
+                name="fuel_assignment_id"
+                placeholder="Código de la asignación activa…"
+                value={fuelForm.assignment_id}
+                onChange={(e) =>
+                  setFuelForm((prev) => ({ ...prev, assignment_id: e.target.value }))
+                }
+                error={fuelErrors.assignment_id}
+                required
+              />
+              <Input
+                label="Odómetro actual (km)"
+                name="odometer_km"
+                type="number"
+                step="0.1"
+                min="0.1"
+                placeholder="Ej. 50300.0…"
+                hint="Debe ser estrictamente mayor a la última lectura registrada del vehículo."
+                value={fuelForm.odometer_km}
+                onChange={(e) => setFuelForm((prev) => ({ ...prev, odometer_km: e.target.value }))}
+                error={fuelErrors.odometer_km}
+                required
+              />
               <Input
                 label="Galones cargados"
                 name="gallons_purchased"
@@ -127,38 +141,28 @@ export function DriverFuelIncidentsView() {
               />
             </div>
 
-            <Input
-              label="Odómetro actual (km)"
-              name="odometer_km"
-              type="number"
-              step="0.1"
-              min="0.1"
-              placeholder="Ej. 50300.0…"
-              hint="Debe ser estrictamente mayor a la última lectura registrada del vehículo."
-              value={fuelForm.odometer_km}
-              onChange={(e) => setFuelForm((prev) => ({ ...prev, odometer_km: e.target.value }))}
-              error={fuelErrors.odometer_km}
-              required
-            />
+            <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 select-none">
+                <input
+                  type="checkbox"
+                  checked={fuelForm.full_tank}
+                  onChange={(e) =>
+                    setFuelForm((prev) => ({ ...prev, full_tank: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-slate-300 accent-[#15803D]"
+                />
+                <span>Tanque lleno (habilita el cálculo automático de rendimiento km/gal)</span>
+              </label>
 
-            <label className="flex cursor-pointer items-center gap-2.5 text-xs text-slate-700 select-none">
-              <input
-                type="checkbox"
-                checked={fuelForm.full_tank}
-                onChange={(e) => setFuelForm((prev) => ({ ...prev, full_tank: e.target.checked }))}
-                className="h-4 w-4 rounded border-slate-300 accent-[#15803D]"
-              />
-              <span>Tanque lleno (habilita el cálculo automático de rendimiento km/gal)</span>
-            </label>
-
-            <Button
-              type="submit"
-              loading={submittingFuel}
-              className="w-full"
-              icon={<FiDroplet className="h-3.5 w-3.5" />}
-            >
-              {submittingFuel ? 'Guardando tanqueo…' : 'Guardar registro de combustible'}
-            </Button>
+              <Button
+                type="submit"
+                loading={submittingFuel}
+                className="w-full sm:w-auto sm:shrink-0"
+                icon={<FiDroplet className="h-3.5 w-3.5" />}
+              >
+                {submittingFuel ? 'Guardando tanqueo…' : 'Guardar registro de combustible'}
+              </Button>
+            </div>
           </form>
 
           {lastFuelResult ? (
@@ -180,8 +184,8 @@ export function DriverFuelIncidentsView() {
           ) : null}
         </section>
       ) : (
-        <section className="max-w-2xl rounded-lg border border-slate-200 bg-white p-5">
-          <div className="mb-4 border-b border-slate-100 pb-3">
+        <section className="w-full rounded-lg border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="mb-5 border-b border-slate-100 pb-3">
             <h2 className="text-sm font-semibold text-slate-900">Reportar incidente en ruta</h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Un incidente grave interrumpe la ruta, bloquea el vehículo y genera orden correctiva.
@@ -189,49 +193,51 @@ export function DriverFuelIncidentsView() {
           </div>
 
           <form onSubmit={handleIncidentSubmit} noValidate className="space-y-4">
-            <Input
-              label="ID de asignación en curso"
-              name="incident_assignment_id"
-              placeholder="Código de la asignación activa…"
-              value={incidentForm.assignment_id}
-              onChange={(e) =>
-                setIncidentForm((prev) => ({ ...prev, assignment_id: e.target.value }))
-              }
-              error={incidentErrors.assignment_id}
-              required
-            />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Input
+                label="ID de asignación en curso"
+                name="incident_assignment_id"
+                placeholder="Código de la asignación activa…"
+                value={incidentForm.assignment_id}
+                onChange={(e) =>
+                  setIncidentForm((prev) => ({ ...prev, assignment_id: e.target.value }))
+                }
+                error={incidentErrors.assignment_id}
+                required
+              />
 
-            <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-slate-700">
-                Severidad del incidente <span className="text-red-700">*</span>
-              </span>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Severidad">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={incidentForm.severity === 'minor'}
-                  onClick={() => setIncidentForm((prev) => ({ ...prev, severity: 'minor' }))}
-                  className={`h-9 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
-                    incidentForm.severity === 'minor'
-                      ? 'border-amber-600 bg-amber-50/70 text-amber-900'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  Leve (continúa ruta)
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={incidentForm.severity === 'severe'}
-                  onClick={() => setIncidentForm((prev) => ({ ...prev, severity: 'severe' }))}
-                  className={`h-9 rounded-md border px-3 text-xs font-medium transition-colors cursor-pointer ${
-                    incidentForm.severity === 'severe'
-                      ? 'border-[#B91C1C] bg-red-50/70 text-[#991B1B]'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  Grave (interrumpe ruta)
-                </button>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-slate-700">
+                  Severidad del incidente <span className="text-red-700">*</span>
+                </span>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Severidad">
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={incidentForm.severity === 'minor'}
+                    onClick={() => setIncidentForm((prev) => ({ ...prev, severity: 'minor' }))}
+                    className={`min-h-9 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      incidentForm.severity === 'minor'
+                        ? 'border-amber-600 bg-amber-50/70 text-amber-900'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    Leve (continúa ruta)
+                  </button>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={incidentForm.severity === 'severe'}
+                    onClick={() => setIncidentForm((prev) => ({ ...prev, severity: 'severe' }))}
+                    className={`min-h-9 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      incidentForm.severity === 'severe'
+                        ? 'border-[#B91C1C] bg-red-50/70 text-[#991B1B]'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    Grave (interrumpe ruta)
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -250,19 +256,21 @@ export function DriverFuelIncidentsView() {
               required
             />
 
-            <Button
-              type="submit"
-              variant={incidentForm.severity === 'severe' ? 'danger' : 'primary'}
-              loading={submittingIncident}
-              className="w-full"
-              icon={<FiAlertTriangle className="h-3.5 w-3.5" />}
-            >
-              {submittingIncident
-                ? 'Enviando reporte…'
-                : incidentForm.severity === 'severe'
-                  ? 'Reportar incidente grave'
-                  : 'Reportar incidente leve'}
-            </Button>
+            <div className="flex justify-end border-t border-slate-100 pt-4">
+              <Button
+                type="submit"
+                variant={incidentForm.severity === 'severe' ? 'danger' : 'primary'}
+                loading={submittingIncident}
+                className="w-full sm:w-auto"
+                icon={<FiAlertTriangle className="h-3.5 w-3.5" />}
+              >
+                {submittingIncident
+                  ? 'Enviando reporte…'
+                  : incidentForm.severity === 'severe'
+                    ? 'Reportar incidente grave'
+                    : 'Reportar incidente leve'}
+              </Button>
+            </div>
           </form>
 
           {lastIncidentResult ? (
