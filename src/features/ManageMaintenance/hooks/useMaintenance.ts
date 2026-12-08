@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import type {
@@ -6,8 +6,10 @@ import type {
   MaintenanceRule,
   NormalizedApiError,
   Technician,
+  Vehicle,
 } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
+import { getVehicleDetail, listVehicles } from '../../ManageVehicles/services/vehiclesService';
 import {
   addMaintenanceLog,
   assignOrderTechnician,
@@ -18,16 +20,40 @@ import {
   listMaintenanceOrders,
   listMaintenanceRules,
   listTechnicians,
+  runPreventiveInspection,
   updateMaintenanceRule,
   updateMaintenanceStatus,
 } from '../services/maintenanceService';
 import {
+  isValidHttpUrl,
+  LOG_MIN_NOTES,
   validateNewOrder,
   validateNewRule,
+  validateRuleThresholds,
   validateTechnician,
 } from '../utils/maintenanceUtils';
 
 export type MaintenanceTab = 'orders' | 'rules' | 'technicians';
+
+const ORDERS_PAGE_SIZE = 15;
+const VEHICLES_LOOKUP_SIZE = 100;
+
+const EMPTY_ORDER_FORM = {
+  vehicle_id: '',
+  maintenance_type: 'PREVENTIVO',
+  description: '',
+  assigned_workshop: '',
+  technician_id: '',
+};
+
+const EMPTY_RULE_FORM = {
+  scope_type: 'CATEGORIA',
+  vehicle_category: 'CAMIONETA',
+  vehicle_id: '',
+  mileage_interval_km: '10000',
+  time_interval_days: '180',
+  routine_description: '',
+};
 
 export function useMaintenance() {
   const { session } = useAuth();
@@ -39,8 +65,10 @@ export function useMaintenance() {
   const [orders, setOrders] = useState<MaintenanceOrder[]>([]);
   const [ordersTotal, setOrdersTotal] = useState(0);
   const [ordersPage, setOrdersPage] = useState(0);
+  const [ordersSummary, setOrdersSummary] = useState<Record<string, unknown> | undefined>();
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
+  const [technicianFilter, setTechnicianFilter] = useState('ALL');
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [ordersError, setOrdersError] = useState<NormalizedApiError | null>(null);
 
@@ -50,38 +78,40 @@ export function useMaintenance() {
   const [logType, setLogType] = useState('AVANCE');
   const [logNotes, setLogNotes] = useState('');
   const [logCost, setLogCost] = useState('');
+  const [logAttachmentUrl, setLogAttachmentUrl] = useState('');
+  const [logAttachmentName, setLogAttachmentName] = useState('');
   const [savingLog, setSavingLog] = useState(false);
 
   const [confirmCompleteOpen, setConfirmCompleteOpen] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
-  // Admin: crear orden
+  // Admin: preventive inspection (HU-02)
+  const [confirmInspectionOpen, setConfirmInspectionOpen] = useState(false);
+  const [runningInspection, setRunningInspection] = useState(false);
+
+  // Admin: manual order
   const [orderModalOpen, setOrderModalOpen] = useState(false);
-  const [orderForm, setOrderForm] = useState({
-    vehicle_id: '',
-    maintenance_type: 'PREVENTIVO',
-    description: '',
-    technician_id: '',
-  });
+  const [orderForm, setOrderForm] = useState(EMPTY_ORDER_FORM);
   const [orderFormErrors, setOrderFormErrors] = useState<Record<string, string>>({});
   const [creatingOrder, setCreatingOrder] = useState(false);
 
-  // Reglas preventivas
+  // Preventive rules
   const [rules, setRules] = useState<MaintenanceRule[]>([]);
   const [loadingRules, setLoadingRules] = useState(false);
   const [rulesError, setRulesError] = useState<NormalizedApiError | null>(null);
   const [ruleModalOpen, setRuleModalOpen] = useState(false);
-  const [ruleForm, setRuleForm] = useState({
-    scope_type: 'CATEGORIA',
-    vehicle_category: 'PICKUP_TRUCK',
-    vehicle_id: '',
-    mileage_interval_km: '10000',
-    time_interval_days: '180',
-  });
+  const [ruleForm, setRuleForm] = useState(EMPTY_RULE_FORM);
   const [ruleErrors, setRuleErrors] = useState<Record<string, string>>({});
   const [savingRule, setSavingRule] = useState(false);
+  const [editingRule, setEditingRule] = useState<MaintenanceRule | null>(null);
+  const [editRuleForm, setEditRuleForm] = useState({
+    mileage_interval_km: '',
+    time_interval_days: '',
+    routine_description: '',
+  });
+  const [editRuleErrors, setEditRuleErrors] = useState<Record<string, string>>({});
 
-  // Técnicos
+  // Technicians
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [loadingTechs, setLoadingTechs] = useState(false);
   const [techsError, setTechsError] = useState<NormalizedApiError | null>(null);
@@ -90,6 +120,13 @@ export function useMaintenance() {
   const [techErrors, setTechErrors] = useState<Record<string, string>>({});
   const [savingTech, setSavingTech] = useState(false);
   const [assignTechId, setAssignTechId] = useState('');
+  const [assigningTech, setAssigningTech] = useState(false);
+
+  // Vehicles (G7) to pick and label vehicles instead of typing UUIDs
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [vehiclesUnavailable, setVehiclesUnavailable] = useState(false);
+  // Technician: detail of the vehicles in the assigned orders (GET /vehicles/{id})
+  const [vehicleDetails, setVehicleDetails] = useState<Record<string, Vehicle>>({});
 
   const loadOrders = useCallback(async () => {
     setLoadingOrders(true);
@@ -99,24 +136,25 @@ export function useMaintenance() {
         onlyMine: isTechnician,
         status: statusFilter,
         maintenance_type: typeFilter,
+        technician_id: technicianFilter,
         page: ordersPage,
-        size: 15,
+        size: ORDERS_PAGE_SIZE,
       });
       setOrders(res.items);
       setOrdersTotal(res.total);
+      setOrdersSummary(res.summary);
     } catch (err) {
       setOrdersError(normalizeApiError(err));
     } finally {
       setLoadingOrders(false);
     }
-  }, [isTechnician, statusFilter, typeFilter, ordersPage]);
+  }, [isTechnician, statusFilter, typeFilter, technicianFilter, ordersPage]);
 
   const loadRules = useCallback(async () => {
     setLoadingRules(true);
     setRulesError(null);
     try {
-      const list = await listMaintenanceRules();
-      setRules(list);
+      setRules(await listMaintenanceRules());
     } catch (err) {
       setRulesError(normalizeApiError(err));
     } finally {
@@ -128,12 +166,21 @@ export function useMaintenance() {
     setLoadingTechs(true);
     setTechsError(null);
     try {
-      const list = await listTechnicians();
-      setTechnicians(list);
+      setTechnicians(await listTechnicians());
     } catch (err) {
       setTechsError(normalizeApiError(err));
     } finally {
       setLoadingTechs(false);
+    }
+  }, []);
+
+  const loadVehicles = useCallback(async () => {
+    try {
+      const res = await listVehicles({ page: 0, size: VEHICLES_LOOKUP_SIZE });
+      setVehicles(res.items);
+      setVehiclesUnavailable(false);
+    } catch {
+      setVehiclesUnavailable(true);
     }
   }, []);
 
@@ -142,21 +189,104 @@ export function useMaintenance() {
   }, [loadOrders]);
 
   useEffect(() => {
+    if (!isAdmin) return;
+    loadTechnicians();
+    loadVehicles();
+  }, [isAdmin, loadTechnicians, loadVehicles]);
+
+  useEffect(() => {
+    if (!isTechnician) return;
+    const missing = [...new Set(orders.map((o) => o.vehicle_id))].filter(
+      (id) => id && !vehicleDetails[id],
+    );
+    if (missing.length === 0) return;
+    let cancelled = false;
+    Promise.allSettled(missing.map((id) => getVehicleDetail(id))).then((results) => {
+      if (cancelled) return;
+      const found: Record<string, Vehicle> = {};
+      results.forEach((result) => {
+        if (result.status === 'fulfilled') found[result.value.vehicle_id] = result.value;
+      });
+      if (Object.keys(found).length > 0) setVehicleDetails((prev) => ({ ...prev, ...found }));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isTechnician, orders, vehicleDetails]);
+
+  useEffect(() => {
     if (isAdmin && activeTab === 'rules') loadRules();
-    if (isAdmin && activeTab === 'technicians') loadTechnicians();
-  }, [isAdmin, activeTab, loadRules, loadTechnicians]);
+  }, [isAdmin, activeTab, loadRules]);
+
+  const technicianById = useMemo(
+    () => new Map(technicians.map((t) => [t.id, t])),
+    [technicians],
+  );
+  const vehicleById = useMemo(
+    () =>
+      new Map([
+        ...Object.values(vehicleDetails).map((v) => [v.vehicle_id, v] as const),
+        ...vehicles.map((v) => [v.vehicle_id, v] as const),
+      ]),
+    [vehicles, vehicleDetails],
+  );
+  const activeVehicleOptions = useMemo(
+    () =>
+      vehicles
+        .filter((v) => v.status === 'ACTIVE')
+        .map((v) => ({ value: v.vehicle_id, label: `${v.plate} · ${v.brand} ${v.model}` })),
+    [vehicles],
+  );
+  const allVehicleOptions = useMemo(
+    () => vehicles.map((v) => ({ value: v.vehicle_id, label: `${v.plate} · ${v.brand} ${v.model}` })),
+    [vehicles],
+  );
+  const technicianOptions = useMemo(
+    () =>
+      technicians
+        .filter((t) => t.is_active)
+        .map((t) => ({ value: t.id, label: `${t.name} · ${t.email}` })),
+    [technicians],
+  );
+
+  const refreshDetail = useCallback(async (orderId: string) => {
+    setLoadingDetail(true);
+    try {
+      setSelectedOrder(await getMaintenanceOrderDetail(orderId));
+    } catch {
+      // keeps the summary already shown
+    } finally {
+      setLoadingDetail(false);
+    }
+  }, []);
 
   const selectOrder = async (order: MaintenanceOrder) => {
     setSelectedOrder(order);
     setAssignTechId(order.technician_id ?? '');
-    setLoadingDetail(true);
+    await refreshDetail(order.id);
+  };
+
+  const handleRunInspection = async () => {
+    setRunningInspection(true);
     try {
-      const full = await getMaintenanceOrderDetail(order.id);
-      setSelectedOrder(full);
-    } catch {
-      // conserva resumen
+      await runPreventiveInspection();
+      setConfirmInspectionOpen(false);
+      toast.success(
+        'Inspección preventiva ejecutada',
+        'Se evaluó la flota activa; las nuevas órdenes aparecen como Programadas.',
+      );
+      setOrdersPage(0);
+      await loadOrders();
+    } catch (err) {
+      const error = normalizeApiError(err);
+      toast.error(
+        error.code === 'INSPECTION_IN_PROGRESS'
+          ? 'Ya hay una inspección en curso'
+          : 'No se pudo ejecutar la inspección',
+        error.message,
+      );
     } finally {
-      setLoadingDetail(false);
+      setRunningInspection(false);
     }
   };
 
@@ -164,14 +294,12 @@ export function useMaintenance() {
     if (!selectedOrder) return;
     setUpdatingStatus(true);
     try {
-      const updated = await updateMaintenanceStatus(selectedOrder.id, nextStatus);
-      setSelectedOrder(updated);
+      await updateMaintenanceStatus(selectedOrder.id, nextStatus);
       setConfirmCompleteOpen(false);
       toast.success(
         nextStatus === 'COMPLETADO' ? 'Orden finalizada y vehículo liberado' : 'Orden iniciada',
-        `Estado actual: ${updated.status}.`,
       );
-      await loadOrders();
+      await Promise.all([refreshDetail(selectedOrder.id), loadOrders()]);
     } catch (err) {
       toast.error('No se pudo cambiar el estado', normalizeApiError(err).message);
     } finally {
@@ -181,18 +309,37 @@ export function useMaintenance() {
 
   const handleAddLog = async (event: FormEvent) => {
     event.preventDefault();
-    if (!selectedOrder || !logNotes.trim()) return;
+    if (!selectedOrder) return;
+    if (logNotes.trim().length < LOG_MIN_NOTES) {
+      toast.error('Nota demasiado corta', `Escribe al menos ${LOG_MIN_NOTES} caracteres.`);
+      return;
+    }
+    const attachmentUrl = logAttachmentUrl.trim();
+    if (attachmentUrl && !isValidHttpUrl(attachmentUrl)) {
+      toast.error('Enlace inválido', 'El adjunto debe ser una URL http:// o https://.');
+      return;
+    }
     setSavingLog(true);
     try {
       await addMaintenanceLog(selectedOrder.id, {
         log_type: logType,
         notes: logNotes.trim(),
         cost_delta: logCost !== '' ? Number(logCost) : undefined,
+        attachments: attachmentUrl
+          ? [
+              {
+                file_url: attachmentUrl,
+                file_name: logAttachmentName.trim() || attachmentUrl.split('/').pop() || 'adjunto',
+              },
+            ]
+          : undefined,
       });
       setLogNotes('');
       setLogCost('');
+      setLogAttachmentUrl('');
+      setLogAttachmentName('');
       toast.success('Registro añadido a la bitácora');
-      await selectOrder(selectedOrder);
+      await refreshDetail(selectedOrder.id);
     } catch (err) {
       toast.error('No se pudo guardar en bitácora', normalizeApiError(err).message);
     } finally {
@@ -201,15 +348,23 @@ export function useMaintenance() {
   };
 
   const handleAssignTechnician = async () => {
-    if (!selectedOrder || !assignTechId.trim()) return;
+    if (!selectedOrder || !assignTechId) return;
+    setAssigningTech(true);
     try {
-      const updated = await assignOrderTechnician(selectedOrder.id, assignTechId.trim());
-      setSelectedOrder(updated);
+      await assignOrderTechnician(selectedOrder.id, assignTechId);
       toast.success('Técnico asignado a la orden');
-      await loadOrders();
+      await Promise.all([refreshDetail(selectedOrder.id), loadOrders()]);
     } catch (err) {
       toast.error('No se pudo asignar el técnico', normalizeApiError(err).message);
+    } finally {
+      setAssigningTech(false);
     }
+  };
+
+  const openOrderModal = () => {
+    setOrderForm(EMPTY_ORDER_FORM);
+    setOrderFormErrors({});
+    setOrderModalOpen(true);
   };
 
   const handleCreateOrder = async (event: FormEvent) => {
@@ -224,17 +379,23 @@ export function useMaintenance() {
         vehicle_id: orderForm.vehicle_id.trim(),
         maintenance_type: orderForm.maintenance_type,
         description: orderForm.description.trim(),
-        technician_id: orderForm.technician_id.trim() || undefined,
+        assigned_workshop: orderForm.assigned_workshop.trim(),
+        technician_id: orderForm.technician_id || undefined,
       });
-      toast.success('Orden manual creada', 'El vehículo se programará para ingreso a taller.');
+      toast.success('Orden manual creada', 'El vehículo quedó bloqueado en mantenimiento.');
       setOrderModalOpen(false);
-      setOrderForm({ vehicle_id: '', maintenance_type: 'PREVENTIVO', description: '', technician_id: '' });
-      await loadOrders();
+      await Promise.all([loadOrders(), loadVehicles()]);
     } catch (err) {
       toast.error('No se pudo crear la orden', normalizeApiError(err).message);
     } finally {
       setCreatingOrder(false);
     }
+  };
+
+  const openRuleModal = () => {
+    setRuleForm(EMPTY_RULE_FORM);
+    setRuleErrors({});
+    setRuleModalOpen(true);
   };
 
   const handleCreateRule = async (event: FormEvent) => {
@@ -249,12 +410,9 @@ export function useMaintenance() {
         scope_type: ruleForm.scope_type,
         vehicle_category: ruleForm.scope_type === 'CATEGORIA' ? ruleForm.vehicle_category : undefined,
         vehicle_id: ruleForm.scope_type === 'VEHICULO' ? ruleForm.vehicle_id.trim() : undefined,
-        mileage_interval_km: ruleForm.mileage_interval_km
-          ? Number(ruleForm.mileage_interval_km)
-          : undefined,
-        time_interval_days: ruleForm.time_interval_days
-          ? Number(ruleForm.time_interval_days)
-          : undefined,
+        mileage_interval_km: Number(ruleForm.mileage_interval_km),
+        time_interval_days: Number(ruleForm.time_interval_days),
+        routine_description: ruleForm.routine_description.trim() || undefined,
       });
       toast.success('Regla preventiva registrada');
       setRuleModalOpen(false);
@@ -266,9 +424,48 @@ export function useMaintenance() {
     }
   };
 
+  const openEditRule = (rule: MaintenanceRule) => {
+    setEditingRule(rule);
+    setEditRuleErrors({});
+    setEditRuleForm({
+      mileage_interval_km: String(rule.mileage_interval_km ?? ''),
+      time_interval_days: String(rule.time_interval_days ?? ''),
+      routine_description: rule.routine_description ?? '',
+    });
+  };
+
+  const handleUpdateRule = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editingRule) return;
+    const errors = validateRuleThresholds(editRuleForm);
+    setEditRuleErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setSavingRule(true);
+    try {
+      await updateMaintenanceRule(editingRule.id, {
+        mileage_interval_km: Number(editRuleForm.mileage_interval_km),
+        time_interval_days: Number(editRuleForm.time_interval_days),
+        routine_description: editRuleForm.routine_description.trim() || undefined,
+      });
+      toast.success('Regla actualizada');
+      setEditingRule(null);
+      await loadRules();
+    } catch (err) {
+      toast.error('No se pudo actualizar la regla', normalizeApiError(err).message);
+    } finally {
+      setSavingRule(false);
+    }
+  };
+
   const handleToggleRule = async (rule: MaintenanceRule) => {
     try {
-      await updateMaintenanceRule(rule.id, { is_active: !rule.is_active });
+      // The API requires both thresholds on every update, so the current ones are resent.
+      await updateMaintenanceRule(rule.id, {
+        mileage_interval_km: rule.mileage_interval_km ?? 0,
+        time_interval_days: rule.time_interval_days ?? 0,
+        is_active: !rule.is_active,
+      });
       toast.success(rule.is_active ? 'Regla desactivada' : 'Regla reactivada');
       await loadRules();
     } catch (err) {
@@ -284,12 +481,15 @@ export function useMaintenance() {
 
     setSavingTech(true);
     try {
-      await createTechnician({
+      const created = await createTechnician({
         name: techForm.name.trim(),
         email: techForm.email.trim(),
         phone_number: techForm.phone_number.trim() || undefined,
       });
-      toast.success('Técnico registrado correctamente');
+      toast.success(
+        'Técnico registrado',
+        `Comparte este id con el administrador de Cognito (custom:technician_id): ${created.id}`,
+      );
       setTechModalOpen(false);
       setTechForm({ name: '', email: '', phone_number: '' });
       await loadTechnicians();
@@ -298,6 +498,11 @@ export function useMaintenance() {
     } finally {
       setSavingTech(false);
     }
+  };
+
+  const resetPageWith = (setter: (v: string) => void) => (v: string) => {
+    setter(v);
+    setOrdersPage(0);
   };
 
   return {
@@ -309,16 +514,13 @@ export function useMaintenance() {
     ordersTotal,
     ordersPage,
     setOrdersPage,
+    ordersSummary,
     statusFilter,
-    setStatusFilter: (v: string) => {
-      setStatusFilter(v);
-      setOrdersPage(0);
-    },
+    setStatusFilter: resetPageWith(setStatusFilter),
     typeFilter,
-    setTypeFilter: (v: string) => {
-      setTypeFilter(v);
-      setOrdersPage(0);
-    },
+    setTypeFilter: resetPageWith(setTypeFilter),
+    technicianFilter,
+    setTechnicianFilter: resetPageWith(setTechnicianFilter),
     loadingOrders,
     ordersError,
     loadOrders,
@@ -331,17 +533,27 @@ export function useMaintenance() {
     setLogNotes,
     logCost,
     setLogCost,
+    logAttachmentUrl,
+    setLogAttachmentUrl,
+    logAttachmentName,
+    setLogAttachmentName,
     savingLog,
     handleAddLog,
     confirmCompleteOpen,
     setConfirmCompleteOpen,
     updatingStatus,
     handleAdvanceStatus,
+    confirmInspectionOpen,
+    setConfirmInspectionOpen,
+    runningInspection,
+    handleRunInspection,
     assignTechId,
     setAssignTechId,
+    assigningTech,
     handleAssignTechnician,
     orderModalOpen,
     setOrderModalOpen,
+    openOrderModal,
     orderForm,
     setOrderForm,
     orderFormErrors,
@@ -353,12 +565,20 @@ export function useMaintenance() {
     loadRules,
     ruleModalOpen,
     setRuleModalOpen,
+    openRuleModal,
     ruleForm,
     setRuleForm,
     ruleErrors,
     savingRule,
     handleCreateRule,
     handleToggleRule,
+    editingRule,
+    setEditingRule,
+    openEditRule,
+    editRuleForm,
+    setEditRuleForm,
+    editRuleErrors,
+    handleUpdateRule,
     technicians,
     loadingTechs,
     techsError,
@@ -370,5 +590,11 @@ export function useMaintenance() {
     techErrors,
     savingTech,
     handleCreateTechnician,
+    technicianById,
+    technicianOptions,
+    vehicleById,
+    activeVehicleOptions,
+    allVehicleOptions,
+    vehiclesUnavailable,
   };
 }

@@ -237,10 +237,18 @@ export interface Incident {
 }
 
 /* ---------- G3: Mantenimiento ---------- */
-export type MaintenanceStatus = 'PROGRAMADO_PENDIENTE' | 'EN_PROCESO' | 'COMPLETADO';
+export type MaintenanceStatus = 'PROGRAMADO_PENDIENTE' | 'EN_PROCESO' | 'COMPLETADO' | 'CANCELADO';
 export type MaintenanceType = 'PREVENTIVO' | 'CORRECTIVO';
 export type MaintenanceRuleScope = 'GLOBAL' | 'CATEGORIA' | 'VEHICULO';
 export type MaintenanceLogType = 'REVISION' | 'AVANCE' | 'NOVEDAD' | 'ASIGNACION_TECNICO';
+
+export interface MaintenanceLogAttachment {
+  id?: string;
+  file_url: string;
+  file_name: string;
+  mime_type?: string | null;
+  file_size_bytes?: number | null;
+}
 
 export interface MaintenanceLog {
   id: string;
@@ -251,6 +259,7 @@ export interface MaintenanceLog {
   author_id?: string;
   author_name?: string;
   registered_at: string;
+  attachments?: MaintenanceLogAttachment[];
 }
 
 export interface MaintenanceOrder {
@@ -263,6 +272,8 @@ export interface MaintenanceOrder {
   origin?: string;
   current_mileage?: number | null;
   description: string;
+  assigned_workshop?: string | null;
+  cancel_reason?: string | null;
   total_cost?: number | null;
   created_at?: string;
   updated_at?: string;
@@ -277,6 +288,7 @@ export interface MaintenanceRule {
   vehicle_id?: string | null;
   mileage_interval_km?: number | null;
   time_interval_days?: number | null;
+  routine_description?: string | null;
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

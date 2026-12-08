@@ -1,8 +1,10 @@
 import {
   FiCheckCircle,
+  FiEdit2,
   FiPlay,
   FiPlus,
   FiRefreshCw,
+  FiSearch,
   FiSliders,
   FiTool,
   FiUserPlus,
@@ -17,27 +19,40 @@ import { Input } from '../../../shared/components/Input';
 import { LoadingState } from '../../../shared/components/LoadingState';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
 import { TabNav } from '../../../shared/components/TabNav';
 import { TextArea } from '../../../shared/components/TextArea';
-import type { MaintenanceOrder, MaintenanceRule, Technician } from '../../../shared/types/domain';
+import type { MaintenanceOrder, MaintenanceRule, Technician, Vehicle } from '../../../shared/types/domain';
 import {
   formatCurrencyCOP,
   formatDateTime,
   formatNumber,
   formatShortId,
 } from '../../../shared/utils/formatters';
-import { VEHICLE_TYPE_OPTIONS } from '../../ManageVehicles/utils/vehicleValidation';
 import { useMaintenance, type MaintenanceTab } from '../hooks/useMaintenance';
 import {
   MAINTENANCE_LOG_TYPES,
   MAINTENANCE_STATUS_OPTIONS,
   MAINTENANCE_TYPE_OPTIONS,
+  OPEN_ORDER_STATUSES,
+  ORDER_STEPS,
+  RULE_CATEGORY_OPTIONS,
+  TECHNICIAN_STATUS_OPTIONS,
+  RULE_LIMITS,
   RULE_SCOPE_OPTIONS,
+  ruleCategoryLabel,
 } from '../utils/maintenanceUtils';
 import '../styles/maintenance.css';
 
+function summaryCount(summary: Record<string, unknown> | undefined, group: string, key: string) {
+  const block = summary?.[group] as Record<string, unknown> | undefined;
+  const value = block?.[key];
+  return typeof value === 'number' ? value : 0;
+}
+
 export function MaintenanceView() {
+  const m = useMaintenance();
   const {
     isAdmin,
     isTechnician,
@@ -47,62 +62,22 @@ export function MaintenanceView() {
     ordersTotal,
     ordersPage,
     setOrdersPage,
-    statusFilter,
-    setStatusFilter,
-    typeFilter,
-    setTypeFilter,
-    loadingOrders,
-    ordersError,
-    loadOrders,
+    ordersSummary,
     selectedOrder,
-    loadingDetail,
-    selectOrder,
-    logType,
-    setLogType,
-    logNotes,
-    setLogNotes,
-    logCost,
-    setLogCost,
-    savingLog,
-    handleAddLog,
-    confirmCompleteOpen,
-    setConfirmCompleteOpen,
-    updatingStatus,
-    handleAdvanceStatus,
-    assignTechId,
-    setAssignTechId,
-    handleAssignTechnician,
-    orderModalOpen,
-    setOrderModalOpen,
-    orderForm,
-    setOrderForm,
-    orderFormErrors,
-    creatingOrder,
-    handleCreateOrder,
-    rules,
-    loadingRules,
-    rulesError,
-    loadRules,
-    ruleModalOpen,
-    setRuleModalOpen,
-    ruleForm,
-    setRuleForm,
-    ruleErrors,
-    savingRule,
-    handleCreateRule,
-    handleToggleRule,
-    technicians,
-    loadingTechs,
-    techsError,
-    loadTechnicians,
-    techModalOpen,
-    setTechModalOpen,
-    techForm,
-    setTechForm,
-    techErrors,
-    savingTech,
-    handleCreateTechnician,
-  } = useMaintenance();
+    technicianById,
+    vehicleById,
+  } = m;
+
+  const vehicleLabel = (vehicleId?: string | null) => {
+    if (!vehicleId) return '—';
+    const vehicle = vehicleById.get(vehicleId);
+    return vehicle ? vehicle.plate : formatShortId(vehicleId);
+  };
+
+  const technicianLabel = (technicianId?: string | null) => {
+    if (!technicianId) return 'Sin asignar';
+    return technicianById.get(technicianId)?.name ?? formatShortId(technicianId);
+  };
 
   const orderColumns: TableColumn<MaintenanceOrder>[] = [
     {
@@ -116,7 +91,7 @@ export function MaintenanceView() {
       key: 'vehicle',
       header: 'Vehículo',
       render: (row) => (
-        <span className="text-xs text-slate-700 tabular-nums">{formatShortId(row.vehicle_id)}</span>
+        <span className="text-xs text-slate-700 tabular-nums">{vehicleLabel(row.vehicle_id)}</span>
       ),
     },
     {
@@ -129,6 +104,17 @@ export function MaintenanceView() {
       header: 'Estado',
       render: (row) => <StatusText status={row.status} />,
     },
+    ...(isAdmin
+      ? [
+          {
+            key: 'technician',
+            header: 'Técnico',
+            render: (row: MaintenanceOrder) => (
+              <span className="text-xs text-slate-700">{technicianLabel(row.technician_id)}</span>
+            ),
+          },
+        ]
+      : []),
     {
       key: 'cost',
       header: 'Costo',
@@ -149,7 +135,11 @@ export function MaintenanceView() {
         <div>
           <p className="text-sm font-medium text-slate-900">{row.scope_type}</p>
           <p className="text-xs text-slate-500">
-            {row.vehicle_category || (row.vehicle_id ? formatShortId(row.vehicle_id) : 'Toda la flota')}
+            {row.vehicle_category
+              ? ruleCategoryLabel(row.vehicle_category)
+              : row.vehicle_id
+                ? vehicleLabel(row.vehicle_id)
+                : 'Toda la flota'}
           </p>
         </div>
       ),
@@ -188,14 +178,25 @@ export function MaintenanceView() {
       key: 'action',
       header: 'Acción',
       align: 'right',
-      render: (row) =>
-        row.scope_type === 'GLOBAL' ? (
-          <span className="text-xs text-slate-400">Obligatoria</span>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={() => handleToggleRule(row)}>
-            {row.is_active ? 'Desactivar' : 'Activar'}
+      render: (row) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => m.openEditRule(row)}
+            icon={<FiEdit2 className="h-3.5 w-3.5" />}
+          >
+            Editar
           </Button>
-        ),
+          {row.scope_type === 'GLOBAL' ? (
+            <span className="self-center text-xs text-slate-400">Obligatoria</span>
+          ) : (
+            <Button variant="ghost" size="sm" onClick={() => m.handleToggleRule(row)}>
+              {row.is_active ? 'Desactivar' : 'Activar'}
+            </Button>
+          )}
+        </div>
+      ),
     },
   ];
 
@@ -212,7 +213,7 @@ export function MaintenanceView() {
     },
     {
       key: 'id',
-      header: 'Identificador',
+      header: 'Identificador (custom:technician_id)',
       render: (row) => <span className="text-xs text-slate-600 tabular-nums">{row.id}</span>,
     },
     {
@@ -232,6 +233,9 @@ export function MaintenanceView() {
     },
   ];
 
+  const canAssign =
+    isAdmin && selectedOrder && !['COMPLETADO', 'CANCELADO'].includes(String(selectedOrder.status));
+
   return (
     <div>
       <PageHeader
@@ -239,26 +243,33 @@ export function MaintenanceView() {
         subtitle={
           isTechnician
             ? 'Consulta tus órdenes asignadas, documenta la bitácora técnica y libera vehículos reparados.'
-            : 'Órdenes preventivas y correctivas, reglas de inspección y equipo técnico.'
+            : 'Órdenes preventivas y correctivas, inspección de la flota, reglas y equipo técnico.'
         }
         actions={
           <>
             <Button
               variant="secondary"
               size="sm"
-              onClick={loadOrders}
+              onClick={m.loadOrders}
               icon={<FiRefreshCw className="h-3.5 w-3.5" />}
             >
               Actualizar
             </Button>
             {isAdmin ? (
-              <Button
-                size="sm"
-                onClick={() => setOrderModalOpen(true)}
-                icon={<FiPlus className="h-3.5 w-3.5" />}
-              >
-                Nueva orden manual
-              </Button>
+              <>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => m.setConfirmInspectionOpen(true)}
+                  loading={m.runningInspection}
+                  icon={<FiSearch className="h-3.5 w-3.5" />}
+                >
+                  Ejecutar inspección preventiva
+                </Button>
+                <Button size="sm" onClick={m.openOrderModal} icon={<FiPlus className="h-3.5 w-3.5" />}>
+                  Nueva orden manual
+                </Button>
+              </>
             ) : null}
           </>
         }
@@ -278,29 +289,80 @@ export function MaintenanceView() {
 
       {activeTab === 'orders' ? (
         <div className="space-y-4">
+          {isAdmin && ordersSummary ? (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <StatCard
+                label="Programadas"
+                value={summaryCount(ordersSummary, 'by_status', 'PROGRAMADO_PENDIENTE')}
+                tone="warning"
+              />
+              <StatCard
+                label="En reparación"
+                value={summaryCount(ordersSummary, 'by_status', 'EN_PROCESO')}
+              />
+              <StatCard
+                label="Completadas"
+                value={summaryCount(ordersSummary, 'by_status', 'COMPLETADO')}
+                tone="positive"
+              />
+              <StatCard
+                label="Preventivas / correctivas"
+                value={`${summaryCount(ordersSummary, 'by_type', 'PREVENTIVO')} / ${summaryCount(ordersSummary, 'by_type', 'CORRECTIVO')}`}
+              />
+            </div>
+          ) : null}
+
+          {isTechnician && ordersSummary ? (
+            <div className="grid grid-cols-2 gap-3">
+              <StatCard
+                label="Pendientes por iniciar"
+                value={summaryCount(ordersSummary, 'by_status', 'PROGRAMADO_PENDIENTE')}
+                tone="warning"
+              />
+              <StatCard
+                label="En reparación"
+                value={summaryCount(ordersSummary, 'by_status', 'EN_PROCESO')}
+              />
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3">
             <CustomSelect
               label="Estado de orden"
-              value={statusFilter}
-              options={MAINTENANCE_STATUS_OPTIONS}
-              onChange={setStatusFilter}
+              value={m.statusFilter}
+              options={isTechnician ? TECHNICIAN_STATUS_OPTIONS : MAINTENANCE_STATUS_OPTIONS}
+              onChange={m.setStatusFilter}
             />
             {isAdmin ? (
-              <CustomSelect
-                label="Tipo de mantenimiento"
-                value={typeFilter}
-                options={MAINTENANCE_TYPE_OPTIONS}
-                onChange={setTypeFilter}
-              />
+              <>
+                <CustomSelect
+                  label="Tipo de mantenimiento"
+                  value={m.typeFilter}
+                  options={MAINTENANCE_TYPE_OPTIONS}
+                  onChange={m.setTypeFilter}
+                />
+                <CustomSelect
+                  label="Técnico"
+                  value={m.technicianFilter}
+                  options={[{ value: 'ALL', label: 'Todos los técnicos' }, ...m.technicianOptions]}
+                  onChange={m.setTechnicianFilter}
+                />
+              </>
             ) : null}
           </div>
 
-          {ordersError ? (
+          {m.ordersError?.code === 'TECHNICIAN_IDENTITY_MISSING' ? (
+            <AlertBanner
+              variant="warning"
+              title="Tu usuario no está vinculado a un técnico"
+              message="La cuenta no tiene el atributo custom:technician_id en Cognito. Pide al líder de flota tu identificador de técnico y al administrador de Cognito que lo asigne; luego vuelve a iniciar sesión."
+            />
+          ) : m.ordersError ? (
             <AlertBanner
               variant="warning"
               title="No fue posible consultar las órdenes de mantenimiento"
-              message={ordersError.message}
-              onRetry={loadOrders}
+              message={m.ordersError.message}
+              onRetry={m.loadOrders}
             />
           ) : null}
 
@@ -309,22 +371,30 @@ export function MaintenanceView() {
               columns={orderColumns}
               rows={orders}
               rowKey={(row) => row.id}
-              loading={loadingOrders}
+              loading={m.loadingOrders}
               selectedRowKey={selectedOrder?.id}
-              onRowClick={selectOrder}
+              onRowClick={m.selectOrder}
               page={ordersPage}
               size={15}
               total={ordersTotal}
               onPageChange={setOrdersPage}
               emptyTitle="Sin órdenes de mantenimiento"
-              emptyDescription="Selecciona otra combinación de filtros o registra una nueva orden manual."
+              emptyDescription={
+                isTechnician
+                  ? 'No tienes órdenes abiertas asignadas con estos filtros.'
+                  : 'Ejecuta la inspección preventiva, cambia los filtros o registra una orden manual.'
+              }
             />
 
             <aside className="rounded-lg border border-slate-200 bg-white p-5">
               {!selectedOrder ? (
                 <EmptyState
                   title="Selecciona una orden"
-                  description="Haz clic en una fila para ver la bitácora técnica, asignar responsable o avanzar su estado."
+                  description={
+                    isTechnician
+                      ? 'Haz clic en una fila para ver el vehículo, registrar la bitácora o avanzar la reparación.'
+                      : 'Haz clic en una fila para ver la bitácora técnica, asignar responsable o avanzar su estado.'
+                  }
                   icon={<FiTool className="h-5 w-5" />}
                 />
               ) : (
@@ -335,15 +405,21 @@ export function MaintenanceView() {
                         Orden {selectedOrder.id}
                       </h2>
                       <p className="mt-0.5 text-xs text-slate-500">
-                        Vehículo {formatShortId(selectedOrder.vehicle_id)}
+                        Vehículo {vehicleLabel(selectedOrder.vehicle_id)}
                       </p>
                     </div>
                     <StatusText status={selectedOrder.status} />
                   </div>
 
+                  {isTechnician ? <OrderProgress status={String(selectedOrder.status)} /> : null}
+
                   <p className="text-xs leading-relaxed text-slate-700">
                     {selectedOrder.description}
                   </p>
+
+                  {isTechnician ? (
+                    <VehicleSummary vehicle={vehicleById.get(selectedOrder.vehicle_id)} />
+                  ) : null}
 
                   <dl className="grid grid-cols-2 gap-2.5 text-xs">
                     <div>
@@ -358,30 +434,90 @@ export function MaintenanceView() {
                         {formatCurrencyCOP(selectedOrder.total_cost)}
                       </dd>
                     </div>
+                    {isAdmin ? (
+                      <div>
+                        <dt className="text-slate-500">Técnico</dt>
+                        <dd className="mt-0.5 font-medium text-slate-900">
+                          {technicianLabel(selectedOrder.technician_id)}
+                        </dd>
+                      </div>
+                    ) : null}
+                    <div>
+                      <dt className="text-slate-500">Taller</dt>
+                      <dd className="mt-0.5 font-medium text-slate-900">
+                        {selectedOrder.assigned_workshop || '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Kilometraje</dt>
+                      <dd className="mt-0.5 font-medium text-slate-900 tabular-nums">
+                        {selectedOrder.current_mileage != null
+                          ? formatNumber(selectedOrder.current_mileage, 'km')
+                          : '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Creada</dt>
+                      <dd className="mt-0.5 font-medium text-slate-900 tabular-nums">
+                        {selectedOrder.created_at ? formatDateTime(selectedOrder.created_at) : '—'}
+                      </dd>
+                    </div>
+                    {selectedOrder.completed_at ? (
+                      <div>
+                        <dt className="text-slate-500">Finalizada</dt>
+                        <dd className="mt-0.5 font-medium text-slate-900 tabular-nums">
+                          {formatDateTime(selectedOrder.completed_at)}
+                        </dd>
+                      </div>
+                    ) : null}
+                    {selectedOrder.incident_id ? (
+                      <div>
+                        <dt className="text-slate-500">Incidente</dt>
+                        <dd className="mt-0.5 font-medium text-slate-900 tabular-nums">
+                          {formatShortId(selectedOrder.incident_id)}
+                        </dd>
+                      </div>
+                    ) : null}
                   </dl>
 
-                  {isAdmin && selectedOrder.status !== 'COMPLETADO' ? (
+                  {canAssign ? (
                     <div className="flex items-end gap-2 border-t border-slate-100 pt-3">
                       <div className="flex-1">
-                        <Input
-                          label="Asignar técnico (ID tec-…)"
-                          name="assignTechId"
-                          placeholder="Ej. tec-01…"
-                          value={assignTechId}
-                          onChange={(e) => setAssignTechId(e.target.value)}
+                        <CustomSelect
+                          label="Asignar técnico"
+                          value={m.assignTechId}
+                          options={m.technicianOptions}
+                          placeholder={
+                            m.technicianOptions.length ? 'Seleccionar técnico…' : 'Registra técnicos primero'
+                          }
+                          disabled={m.technicianOptions.length === 0}
+                          onChange={m.setAssignTechId}
                         />
                       </div>
-                      <Button variant="secondary" size="sm" onClick={handleAssignTechnician}>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        loading={m.assigningTech}
+                        disabled={!m.assignTechId || m.assignTechId === selectedOrder.technician_id}
+                        onClick={m.handleAssignTechnician}
+                      >
                         Asignar
                       </Button>
                     </div>
                   ) : null}
 
+                  {isAdmin && selectedOrder.status === 'EN_PROCESO' ? (
+                    <p className="rounded border border-slate-100 bg-slate-50 p-2.5 text-[11px] text-slate-600">
+                      El técnico asignado registra la bitácora y finaliza la orden desde su portal; al
+                      completarla, el vehículo se libera en Vehículos.
+                    </p>
+                  ) : null}
+
                   {isTechnician && selectedOrder.status === 'PROGRAMADO_PENDIENTE' ? (
                     <Button
                       className="w-full"
-                      loading={updatingStatus}
-                      onClick={() => handleAdvanceStatus('EN_PROCESO')}
+                      loading={m.updatingStatus}
+                      onClick={() => m.handleAdvanceStatus('EN_PROCESO')}
                       icon={<FiPlay className="h-3.5 w-3.5" />}
                     >
                       Iniciar reparación (En proceso)
@@ -391,8 +527,8 @@ export function MaintenanceView() {
                   {isTechnician && selectedOrder.status === 'EN_PROCESO' ? (
                     <Button
                       className="w-full"
-                      loading={updatingStatus}
-                      onClick={() => setConfirmCompleteOpen(true)}
+                      loading={m.updatingStatus}
+                      onClick={() => m.setConfirmCompleteOpen(true)}
                       icon={<FiCheckCircle className="h-3.5 w-3.5" />}
                     >
                       Finalizar orden y liberar vehículo
@@ -403,7 +539,7 @@ export function MaintenanceView() {
                     <h3 className="mb-2 text-xs font-semibold text-slate-900">
                       Bitácora de reparación
                     </h3>
-                    {loadingDetail ? (
+                    {m.loadingDetail ? (
                       <LoadingState variant="spinner" label="Cargando bitácora…" />
                     ) : !selectedOrder.logs || selectedOrder.logs.length === 0 ? (
                       <p className="text-xs text-slate-500">Sin registros en bitácora aún.</p>
@@ -415,7 +551,10 @@ export function MaintenanceView() {
                             className="rounded border border-slate-100 bg-slate-50 p-2.5"
                           >
                             <div className="flex items-center justify-between text-[11px] text-slate-500">
-                              <span className="font-medium text-slate-700">{log.log_type}</span>
+                              <span className="font-medium text-slate-700">
+                                {log.log_type}
+                                {log.author_name ? ` · ${log.author_name}` : ''}
+                              </span>
                               <span className="tabular-nums">
                                 {formatDateTime(log.registered_at)}
                               </span>
@@ -426,19 +565,35 @@ export function MaintenanceView() {
                                 Costo adicional: {formatCurrencyCOP(log.cost_delta)}
                               </p>
                             ) : null}
+                            {log.attachments && log.attachments.length > 0 ? (
+                              <ul className="mt-1 space-y-0.5">
+                                {log.attachments.map((file) => (
+                                  <li key={file.id ?? file.file_url}>
+                                    <a
+                                      href={file.file_url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-blue-700 underline underline-offset-2"
+                                    >
+                                      {file.file_name}
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
                           </li>
                         ))}
                       </ul>
                     )}
 
-                    {isTechnician && selectedOrder.status === 'EN_PROCESO' ? (
-                      <form onSubmit={handleAddLog} className="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
+                    {isTechnician && OPEN_ORDER_STATUSES.includes(String(selectedOrder.status)) ? (
+                      <form onSubmit={m.handleAddLog} className="mt-3 space-y-2.5 border-t border-slate-100 pt-3">
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <CustomSelect
                             label="Tipo de nota"
-                            value={logType}
+                            value={m.logType}
                             options={MAINTENANCE_LOG_TYPES}
-                            onChange={setLogType}
+                            onChange={m.setLogType}
                           />
                           <Input
                             label="Costo (COP, opcional)"
@@ -446,20 +601,38 @@ export function MaintenanceView() {
                             type="number"
                             min="0"
                             placeholder="Ej. 120000…"
-                            value={logCost}
-                            onChange={(e) => setLogCost(e.target.value)}
+                            value={m.logCost}
+                            onChange={(e) => m.setLogCost(e.target.value)}
                           />
                         </div>
                         <TextArea
-                          label="Avance o novedad técnica"
+                          label="Avance o novedad técnica (mínimo 10 caracteres)"
                           name="logNotes"
                           rows={2}
                           placeholder="Registra diagnóstico, repuestos o pruebas…"
-                          value={logNotes}
-                          onChange={(e) => setLogNotes(e.target.value)}
+                          value={m.logNotes}
+                          onChange={(e) => m.setLogNotes(e.target.value)}
                           required
                         />
-                        <Button type="submit" size="sm" loading={savingLog} className="w-full">
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <Input
+                            label="Enlace de evidencia (opcional)"
+                            name="logAttachmentUrl"
+                            type="url"
+                            placeholder="https://…"
+                            value={m.logAttachmentUrl}
+                            onChange={(e) => m.setLogAttachmentUrl(e.target.value)}
+                          />
+                          <Input
+                            label="Nombre del archivo"
+                            name="logAttachmentName"
+                            placeholder="Ej. factura-repuestos.pdf…"
+                            value={m.logAttachmentName}
+                            disabled={!m.logAttachmentUrl.trim()}
+                            onChange={(e) => m.setLogAttachmentName(e.target.value)}
+                          />
+                        </div>
+                        <Button type="submit" size="sm" loading={m.savingLog} className="w-full">
                           Guardar en bitácora
                         </Button>
                       </form>
@@ -474,28 +647,25 @@ export function MaintenanceView() {
 
       {activeTab === 'rules' && isAdmin ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
-              Prioridad de inspección preventiva automática: Vehículo &gt; Categoría &gt; Global.
+              Prioridad de inspección preventiva automática: Vehículo &gt; Categoría &gt; Global. Se
+              genera la orden cuando el vehículo alcanza el umbral de kilómetros o de días.
             </p>
-            <Button
-              size="sm"
-              onClick={() => setRuleModalOpen(true)}
-              icon={<FiSliders className="h-3.5 w-3.5" />}
-            >
+            <Button size="sm" onClick={m.openRuleModal} icon={<FiSliders className="h-3.5 w-3.5" />}>
               Nueva regla preventiva
             </Button>
           </div>
 
-          {rulesError ? (
-            <AlertBanner variant="warning" message={rulesError.message} onRetry={loadRules} />
+          {m.rulesError ? (
+            <AlertBanner variant="warning" message={m.rulesError.message} onRetry={m.loadRules} />
           ) : null}
 
           <DataTable
             columns={ruleColumns}
-            rows={rules}
+            rows={m.rules}
             rowKey={(row) => row.id}
-            loading={loadingRules}
+            loading={m.loadingRules}
             emptyTitle="Sin reglas preventivas cargadas"
             emptyDescription="Crea reglas por categoría o vehículo para parametrizar umbrales de mantenimiento."
           />
@@ -504,216 +674,358 @@ export function MaintenanceView() {
 
       {activeTab === 'technicians' && isAdmin ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <p className="text-xs text-slate-500">
-              El correo del técnico debe coincidir con su cuenta corporativa para consultar sus
-              órdenes asignadas.
+              Para que el técnico vea sus órdenes, su usuario de Cognito debe tener el atributo
+              custom:technician_id con el identificador de esta tabla.
             </p>
             <Button
               size="sm"
-              onClick={() => setTechModalOpen(true)}
+              onClick={() => m.setTechModalOpen(true)}
               icon={<FiUserPlus className="h-3.5 w-3.5" />}
             >
               Registrar técnico
             </Button>
           </div>
 
-          {techsError ? (
-            <AlertBanner
-              variant="warning"
-              message={techsError.message}
-              onRetry={loadTechnicians}
-            />
+          {m.techsError ? (
+            <AlertBanner variant="warning" message={m.techsError.message} onRetry={m.loadTechnicians} />
           ) : null}
 
           <DataTable
             columns={techColumns}
-            rows={technicians}
+            rows={m.technicians}
             rowKey={(row) => row.id}
-            loading={loadingTechs}
+            loading={m.loadingTechs}
             emptyTitle="Sin técnicos registrados"
             emptyDescription="Agrega técnicos para poder asignarles órdenes preventivas y correctivas."
           />
         </div>
       ) : null}
 
-      {/* Modal: Crear orden manual */}
+      {/* Modal: manual order */}
       <Modal
-        open={orderModalOpen}
-        onClose={() => setOrderModalOpen(false)}
+        open={m.orderModalOpen}
+        onClose={() => m.setOrderModalOpen(false)}
         title="Registrar orden manual de mantenimiento"
-        subtitle="El vehículo debe estar en estado Activo y sin otra orden abierta."
+        subtitle="El vehículo debe estar Activo y sin otra orden abierta; quedará bloqueado en mantenimiento."
         footer={
           <>
             <Button
               variant="secondary"
-              onClick={() => setOrderModalOpen(false)}
-              disabled={creatingOrder}
+              onClick={() => m.setOrderModalOpen(false)}
+              disabled={m.creatingOrder}
             >
               Cancelar
             </Button>
-            <Button type="submit" form="create-order-form" loading={creatingOrder}>
+            <Button type="submit" form="create-order-form" loading={m.creatingOrder}>
               Crear orden
             </Button>
           </>
         }
       >
-        <form id="create-order-form" onSubmit={handleCreateOrder} noValidate className="space-y-4">
+        <form id="create-order-form" onSubmit={m.handleCreateOrder} noValidate className="space-y-4">
+          {m.vehiclesUnavailable || m.activeVehicleOptions.length === 0 ? (
+            <Input
+              label="UUID del vehículo"
+              name="orderVehicleId"
+              placeholder="Ej. 3451d013-5675-46ad-b25b-55dd78572976…"
+              value={m.orderForm.vehicle_id}
+              onChange={(e) => m.setOrderForm((p) => ({ ...p, vehicle_id: e.target.value }))}
+              error={m.orderFormErrors.vehicle_id}
+              hint={m.vehiclesUnavailable ? 'No se pudo cargar el inventario; ingresa el UUID.' : undefined}
+              required
+            />
+          ) : (
+            <CustomSelect
+              label="Vehículo (activos)"
+              value={m.orderForm.vehicle_id}
+              options={m.activeVehicleOptions}
+              onChange={(v) => m.setOrderForm((p) => ({ ...p, vehicle_id: v }))}
+              error={m.orderFormErrors.vehicle_id}
+              required
+            />
+          )}
+          <CustomSelect
+            label="Tipo de mantenimiento"
+            value={m.orderForm.maintenance_type}
+            options={MAINTENANCE_TYPE_OPTIONS.filter((o) => o.value !== 'ALL')}
+            onChange={(v) => m.setOrderForm((p) => ({ ...p, maintenance_type: v }))}
+          />
           <Input
-            label="Código del vehículo"
-            name="orderVehicleId"
-            placeholder="Ej. 3451d013-5675-46ad-b25b-55dd78572976…"
-            value={orderForm.vehicle_id}
-            onChange={(e) => setOrderForm((p) => ({ ...p, vehicle_id: e.target.value }))}
-            error={orderFormErrors.vehicle_id}
+            label="Taller asignado"
+            name="orderWorkshop"
+            placeholder="Ej. Taller central Cali…"
+            value={m.orderForm.assigned_workshop}
+            onChange={(e) => m.setOrderForm((p) => ({ ...p, assigned_workshop: e.target.value }))}
+            error={m.orderFormErrors.assigned_workshop}
             required
           />
           <CustomSelect
-            label="Tipo de mantenimiento"
-            value={orderForm.maintenance_type}
-            options={[
-              { value: 'PREVENTIVO', label: 'Preventivo' },
-              { value: 'CORRECTIVO', label: 'Correctivo' },
-            ]}
-            onChange={(v) => setOrderForm((p) => ({ ...p, maintenance_type: v }))}
-          />
-          <Input
-            label="ID de técnico responsable (opcional)"
-            name="orderTechId"
-            placeholder="Ej. tec-01…"
-            value={orderForm.technician_id}
-            onChange={(e) => setOrderForm((p) => ({ ...p, technician_id: e.target.value }))}
+            label="Técnico responsable (opcional)"
+            value={m.orderForm.technician_id}
+            options={[{ value: '', label: 'Sin asignar' }, ...m.technicianOptions]}
+            onChange={(v) => m.setOrderForm((p) => ({ ...p, technician_id: v }))}
           />
           <TextArea
-            label="Descripción del trabajo"
+            label="Descripción del trabajo (10 a 300 caracteres)"
             name="orderDescription"
             placeholder="Detalla la revisión o reparación requerida…"
-            value={orderForm.description}
-            onChange={(e) => setOrderForm((p) => ({ ...p, description: e.target.value }))}
-            error={orderFormErrors.description}
+            value={m.orderForm.description}
+            onChange={(e) => m.setOrderForm((p) => ({ ...p, description: e.target.value }))}
+            error={m.orderFormErrors.description}
             required
           />
         </form>
       </Modal>
 
-      {/* Modal: Nueva regla preventiva */}
+      {/* Modal: new preventive rule */}
       <Modal
-        open={ruleModalOpen}
-        onClose={() => setRuleModalOpen(false)}
+        open={m.ruleModalOpen}
+        onClose={() => m.setRuleModalOpen(false)}
         title="Crear regla de inspección preventiva"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setRuleModalOpen(false)} disabled={savingRule}>
+            <Button variant="secondary" onClick={() => m.setRuleModalOpen(false)} disabled={m.savingRule}>
               Cancelar
             </Button>
-            <Button type="submit" form="create-rule-form" loading={savingRule}>
+            <Button type="submit" form="create-rule-form" loading={m.savingRule}>
               Guardar regla
             </Button>
           </>
         }
       >
-        <form id="create-rule-form" onSubmit={handleCreateRule} noValidate className="space-y-4">
+        <form id="create-rule-form" onSubmit={m.handleCreateRule} noValidate className="space-y-4">
           <CustomSelect
             label="Alcance de la regla"
-            value={ruleForm.scope_type}
+            value={m.ruleForm.scope_type}
             options={RULE_SCOPE_OPTIONS}
-            onChange={(v) => setRuleForm((p) => ({ ...p, scope_type: v }))}
+            onChange={(v) => m.setRuleForm((p) => ({ ...p, scope_type: v }))}
           />
-          {ruleForm.scope_type === 'CATEGORIA' ? (
+          {m.ruleForm.scope_type === 'CATEGORIA' ? (
             <CustomSelect
               label="Categoría de vehículo"
-              value={ruleForm.vehicle_category}
-              options={VEHICLE_TYPE_OPTIONS}
-              onChange={(v) => setRuleForm((p) => ({ ...p, vehicle_category: v }))}
-              error={ruleErrors.vehicle_category}
+              value={m.ruleForm.vehicle_category}
+              options={RULE_CATEGORY_OPTIONS}
+              onChange={(v) => m.setRuleForm((p) => ({ ...p, vehicle_category: v }))}
+              error={m.ruleErrors.vehicle_category}
             />
           ) : null}
-          {ruleForm.scope_type === 'VEHICULO' ? (
-            <Input
-              label="Código del vehículo"
-              name="ruleVehicleId"
-              value={ruleForm.vehicle_id}
-              onChange={(e) => setRuleForm((p) => ({ ...p, vehicle_id: e.target.value }))}
-              error={ruleErrors.vehicle_id}
-            />
+          {m.ruleForm.scope_type === 'VEHICULO' ? (
+            m.vehiclesUnavailable || m.allVehicleOptions.length === 0 ? (
+              <Input
+                label="UUID del vehículo"
+                name="ruleVehicleId"
+                value={m.ruleForm.vehicle_id}
+                onChange={(e) => m.setRuleForm((p) => ({ ...p, vehicle_id: e.target.value }))}
+                error={m.ruleErrors.vehicle_id}
+              />
+            ) : (
+              <CustomSelect
+                label="Vehículo"
+                value={m.ruleForm.vehicle_id}
+                options={m.allVehicleOptions}
+                onChange={(v) => m.setRuleForm((p) => ({ ...p, vehicle_id: v }))}
+                error={m.ruleErrors.vehicle_id}
+              />
+            )
           ) : null}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input
-              label="Intervalo kilometraje (km)"
-              name="mileageInterval"
-              type="number"
-              min="1"
-              value={ruleForm.mileage_interval_km}
-              onChange={(e) => setRuleForm((p) => ({ ...p, mileage_interval_km: e.target.value }))}
-              error={ruleErrors.mileage_interval_km}
-            />
-            <Input
-              label="Intervalo de tiempo (días)"
-              name="timeInterval"
-              type="number"
-              min="1"
-              value={ruleForm.time_interval_days}
-              onChange={(e) => setRuleForm((p) => ({ ...p, time_interval_days: e.target.value }))}
-            />
-          </div>
+          <RuleThresholdFields
+            form={m.ruleForm}
+            errors={m.ruleErrors}
+            onChange={(patch) => m.setRuleForm((p) => ({ ...p, ...patch }))}
+          />
         </form>
       </Modal>
 
-      {/* Modal: Registrar técnico */}
+      {/* Modal: edit preventive rule */}
       <Modal
-        open={techModalOpen}
-        onClose={() => setTechModalOpen(false)}
+        open={m.editingRule !== null}
+        onClose={() => m.setEditingRule(null)}
+        title="Editar regla preventiva"
+        subtitle="El alcance y su objetivo no se editan; solo los umbrales y la rutina."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => m.setEditingRule(null)} disabled={m.savingRule}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="edit-rule-form" loading={m.savingRule}>
+              Guardar cambios
+            </Button>
+          </>
+        }
+      >
+        <form id="edit-rule-form" onSubmit={m.handleUpdateRule} noValidate className="space-y-4">
+          <RuleThresholdFields
+            form={m.editRuleForm}
+            errors={m.editRuleErrors}
+            onChange={(patch) => m.setEditRuleForm((p) => ({ ...p, ...patch }))}
+          />
+        </form>
+      </Modal>
+
+      {/* Modal: register technician */}
+      <Modal
+        open={m.techModalOpen}
+        onClose={() => m.setTechModalOpen(false)}
         title="Registrar técnico de mantenimiento"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setTechModalOpen(false)} disabled={savingTech}>
+            <Button variant="secondary" onClick={() => m.setTechModalOpen(false)} disabled={m.savingTech}>
               Cancelar
             </Button>
-            <Button type="submit" form="create-tech-form" loading={savingTech}>
+            <Button type="submit" form="create-tech-form" loading={m.savingTech}>
               Guardar técnico
             </Button>
           </>
         }
       >
-        <form id="create-tech-form" onSubmit={handleCreateTechnician} noValidate className="space-y-4">
+        <form id="create-tech-form" onSubmit={m.handleCreateTechnician} noValidate className="space-y-4">
           <Input
             label="Nombre completo"
             name="techName"
             placeholder="Ej. Ricardo Morales…"
-            value={techForm.name}
-            onChange={(e) => setTechForm((p) => ({ ...p, name: e.target.value }))}
-            error={techErrors.name}
+            value={m.techForm.name}
+            onChange={(e) => m.setTechForm((p) => ({ ...p, name: e.target.value }))}
+            error={m.techErrors.name}
             required
           />
           <Input
             label="Correo electrónico corporativo"
             name="techEmail"
             type="email"
-            placeholder="tech1@fleetops.test…"
-            value={techForm.email}
-            onChange={(e) => setTechForm((p) => ({ ...p, email: e.target.value }))}
-            error={techErrors.email}
+            placeholder="tecnico@fleetops.test…"
+            value={m.techForm.email}
+            onChange={(e) => m.setTechForm((p) => ({ ...p, email: e.target.value }))}
+            error={m.techErrors.email}
             required
           />
           <Input
             label="Teléfono (opcional)"
             name="techPhone"
-            value={techForm.phone_number}
-            onChange={(e) => setTechForm((p) => ({ ...p, phone_number: e.target.value }))}
+            value={m.techForm.phone_number}
+            onChange={(e) => m.setTechForm((p) => ({ ...p, phone_number: e.target.value }))}
           />
         </form>
       </Modal>
 
       <ConfirmDialog
-        open={confirmCompleteOpen}
-        onClose={() => setConfirmCompleteOpen(false)}
-        onConfirm={() => handleAdvanceStatus('COMPLETADO')}
-        loading={updatingStatus}
+        open={m.confirmInspectionOpen}
+        onClose={() => m.setConfirmInspectionOpen(false)}
+        onConfirm={m.handleRunInspection}
+        loading={m.runningInspection}
+        variant="primary"
+        title="Ejecutar inspección preventiva"
+        message="Se evaluará toda la flota activa contra las reglas vigentes. Cada vehículo que alcance un umbral recibirá una orden preventiva y quedará bloqueado en mantenimiento."
+        confirmLabel="Ejecutar ahora"
+      />
+
+      <ConfirmDialog
+        open={m.confirmCompleteOpen}
+        onClose={() => m.setConfirmCompleteOpen(false)}
+        onConfirm={() => m.handleAdvanceStatus('COMPLETADO')}
+        loading={m.updatingStatus}
         variant="primary"
         title="Finalizar orden de mantenimiento"
         message="Al marcar esta orden como COMPLETADO se calculará el costo total desde la bitácora y se enviará el evento de liberación del vehículo al inventario."
         confirmLabel="Finalizar y liberar vehículo"
       />
     </div>
+  );
+}
+
+function OrderProgress({ status }: { status: string }) {
+  const currentIndex = ORDER_STEPS.findIndex((step) => step.value === status);
+  if (currentIndex < 0) return null;
+  return (
+    <ol className="flex items-center gap-1 text-[11px]" aria-label="Avance de la orden">
+      {ORDER_STEPS.map((step, index) => {
+        const reached = index <= currentIndex;
+        return (
+          <li key={step.value} className="flex flex-1 items-center gap-1">
+            <span
+              className={`h-1.5 flex-1 rounded-full ${reached ? 'bg-blue-600' : 'bg-slate-200'}`}
+              aria-hidden="true"
+            />
+            <span
+              className={reached ? 'font-medium text-slate-900' : 'text-slate-400'}
+              aria-current={index === currentIndex ? 'step' : undefined}
+            >
+              {step.label}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function VehicleSummary({ vehicle }: { vehicle?: Vehicle }) {
+  if (!vehicle) {
+    return (
+      <p className="rounded border border-slate-100 bg-slate-50 p-2.5 text-[11px] text-slate-500">
+        Datos del vehículo no disponibles.
+      </p>
+    );
+  }
+  return (
+    <div className="rounded border border-slate-100 bg-slate-50 p-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold text-slate-900">
+          {vehicle.plate} · {vehicle.brand} {vehicle.model} {vehicle.year ?? ''}
+        </p>
+        <StatusText status={String(vehicle.status)} />
+      </div>
+      <p className="mt-1 text-[11px] text-slate-600 tabular-nums">
+        {ruleCategoryLabel(String(vehicle.vehicle_type))} · Odómetro{' '}
+        {vehicle.odometer_km != null ? formatNumber(vehicle.odometer_km, 'km') : '—'}
+      </p>
+    </div>
+  );
+}
+
+function RuleThresholdFields({
+  form,
+  errors,
+  onChange,
+}: {
+  form: { mileage_interval_km: string; time_interval_days: string; routine_description: string };
+  errors: Record<string, string>;
+  onChange: (patch: Partial<{ mileage_interval_km: string; time_interval_days: string; routine_description: string }>) => void;
+}) {
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Input
+          label={`Intervalo kilometraje (${RULE_LIMITS.minKm}–${RULE_LIMITS.maxKm} km)`}
+          name="mileageInterval"
+          type="number"
+          min={RULE_LIMITS.minKm}
+          max={RULE_LIMITS.maxKm}
+          value={form.mileage_interval_km}
+          onChange={(e) => onChange({ mileage_interval_km: e.target.value })}
+          error={errors.mileage_interval_km}
+        />
+        <Input
+          label={`Intervalo de tiempo (${RULE_LIMITS.minDays}–${RULE_LIMITS.maxDays} días)`}
+          name="timeInterval"
+          type="number"
+          min={RULE_LIMITS.minDays}
+          max={RULE_LIMITS.maxDays}
+          value={form.time_interval_days}
+          onChange={(e) => onChange({ time_interval_days: e.target.value })}
+          error={errors.time_interval_days}
+        />
+      </div>
+      <TextArea
+        label="Rutina de mantenimiento (opcional)"
+        name="routineDescription"
+        rows={2}
+        placeholder="Ej. Cambio de aceite, filtros y revisión de frenos…"
+        value={form.routine_description}
+        onChange={(e) => onChange({ routine_description: e.target.value })}
+        error={errors.routine_description}
+      />
+    </>
   );
 }
