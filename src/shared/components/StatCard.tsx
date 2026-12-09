@@ -7,9 +7,9 @@ interface StatCardProps {
 
 const VALUE_TONE: Record<NonNullable<StatCardProps['tone']>, string> = {
   default: 'text-slate-900',
-  positive: 'text-[#15803D]',
-  warning: 'text-[#B45309]',
-  danger: 'text-[#B91C1C]',
+  positive: 'text-[#1E6F43]',
+  warning: 'text-[#8A6234]',
+  danger: 'text-[#8F3A3A]',
 };
 
 export function StatCard({ label, value, helper, tone = 'default' }: StatCardProps) {

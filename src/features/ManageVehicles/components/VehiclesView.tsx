@@ -187,6 +187,7 @@ export function VehiclesView() {
   const vehicleSelectOptions = catalogVehicles.map((v) => ({
     value: v.vehicle_id,
     label: `${v.plate} · ${v.brand} ${v.model} (${v.year})`,
+    description: v.vehicle_id,
   }));
 
   return (
@@ -323,6 +324,8 @@ export function VehiclesView() {
                       : [{ value: '', label: 'Sin vehículos disponibles' }]
                   }
                   onChange={setAuditVehicleId}
+                  searchable
+                  searchPlaceholder="Buscar por placa, marca, modelo o código…"
                 />
               </div>
               {selectedAuditVehicle ? (

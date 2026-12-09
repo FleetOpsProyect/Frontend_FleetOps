@@ -9,10 +9,10 @@ interface StatusTextProps {
 }
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  positive: 'text-[#15803D] border-l-[#15803D]',
-  warning: 'text-[#B45309] border-l-[#D97706]',
-  danger: 'text-[#B91C1C] border-l-[#B91C1C]',
-  info: 'text-[#1D4ED8] border-l-[#2563EB]',
+  positive: 'text-[#1E6F43] border-l-[#2E7D52]/70',
+  warning: 'text-[#8A6234] border-l-[#B0834F]/70',
+  danger: 'text-[#8F3A3A] border-l-[#A85454]/75',
+  info: 'text-[#3B5B7C] border-l-[#547599]/70',
   neutral: 'text-slate-600 border-l-slate-300',
 };
 

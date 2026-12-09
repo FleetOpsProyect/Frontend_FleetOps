@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { FiCheck, FiChevronDown } from 'react-icons/fi';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { FiCheck, FiChevronDown, FiSearch } from 'react-icons/fi';
 
 export interface SelectOption {
   value: string;
@@ -13,6 +13,8 @@ interface CustomSelectProps {
   options: SelectOption[];
   onChange: (value: string) => void;
   placeholder?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
   error?: string;
   hint?: string;
   disabled?: boolean;
@@ -26,6 +28,8 @@ export function CustomSelect({
   options,
   onChange,
   placeholder = 'Seleccionar…',
+  searchable,
+  searchPlaceholder = 'Buscar por nombre, placa o código…',
   error,
   hint,
   disabled = false,
@@ -33,15 +37,33 @@ export function CustomSelect({
   className = '',
 }: CustomSelectProps) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const listboxId = `${id}-listbox`;
 
+  const isSearchable = searchable ?? options.length >= 6;
   const selectedOption = options.find((opt) => opt.value === value);
 
+  const filteredOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!isSearchable || !q) return options;
+    return options.filter((opt) => {
+      const hay = `${opt.label} ${opt.description ?? ''} ${opt.value}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [options, query, isSearchable]);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setQuery('');
+      return;
+    }
+    if (isSearchable) {
+      window.setTimeout(() => searchInputRef.current?.focus(), 20);
+    }
     const handleOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false);
@@ -49,7 +71,13 @@ export function CustomSelect({
     };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
-  }, [open]);
+  }, [open, isSearchable]);
+
+  useEffect(() => {
+    if (open) {
+      setHighlightedIndex(filteredOptions.length > 0 ? 0 : -1);
+    }
+  }, [query, open, filteredOptions.length]);
 
   const toggleOpen = () => {
     if (disabled) return;
@@ -68,7 +96,7 @@ export function CustomSelect({
     setOpen(false);
   };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (disabled) return;
     if (event.key === 'Escape') {
       setOpen(false);
@@ -80,7 +108,7 @@ export function CustomSelect({
         setOpen(true);
         setHighlightedIndex(0);
       } else {
-        setHighlightedIndex((prev) => (prev + 1) % Math.max(options.length, 1));
+        setHighlightedIndex((prev) => (prev + 1) % Math.max(filteredOptions.length, 1));
       }
       return;
     }
@@ -88,15 +116,17 @@ export function CustomSelect({
       event.preventDefault();
       if (!open) {
         setOpen(true);
-        setHighlightedIndex(Math.max(options.length - 1, 0));
+        setHighlightedIndex(Math.max(filteredOptions.length - 1, 0));
       } else {
-        setHighlightedIndex((prev) => (prev <= 0 ? options.length - 1 : prev - 1));
+        setHighlightedIndex((prev) =>
+          prev <= 0 ? Math.max(filteredOptions.length - 1, 0) : prev - 1,
+        );
       }
       return;
     }
-    if ((event.key === 'Enter' || event.key === ' ') && open) {
+    if (event.key === 'Enter' && open) {
       event.preventDefault();
-      const option = options[highlightedIndex];
+      const option = filteredOptions[highlightedIndex];
       if (option) handleSelect(option.value);
     }
   };
@@ -106,7 +136,7 @@ export function CustomSelect({
       {label ? (
         <label htmlFor={id} className="text-xs font-medium text-slate-700">
           {label}
-          {required ? <span className="text-red-700 ml-0.5">*</span> : null}
+          {required ? <span className="ml-0.5 text-[#8F3A3A]">*</span> : null}
         </label>
       ) : null}
 
@@ -120,7 +150,7 @@ export function CustomSelect({
         onClick={toggleOpen}
         onKeyDown={handleKeyDown}
         className={`fleet-select-trigger flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-left text-sm focus-visible:outline-none disabled:bg-slate-50 disabled:text-slate-500 cursor-pointer ${
-          error ? 'border-red-500' : 'border-slate-300'
+          error ? 'border-[#A85454]' : 'border-slate-300'
         }`}
       >
         <span className={`truncate ${selectedOption ? 'text-slate-900' : 'text-slate-400'}`}>
@@ -135,44 +165,67 @@ export function CustomSelect({
       </button>
 
       {open ? (
-        <ul
-          id={listboxId}
-          role="listbox"
-          className="fleet-select-menu fleet-fade-in absolute top-full left-0 z-40 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-sm"
-        >
-          {options.length === 0 ? (
-            <li className="px-3 py-2 text-xs text-slate-500">Sin opciones disponibles</li>
-          ) : (
-            options.map((opt, idx) => {
-              const isSelected = opt.value === value;
-              return (
-                <li
-                  key={opt.value}
-                  role="option"
-                  aria-selected={isSelected}
-                  data-highlighted={idx === highlightedIndex}
-                  onMouseEnter={() => setHighlightedIndex(idx)}
-                  onClick={() => handleSelect(opt.value)}
-                  className="fleet-select-option flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm text-slate-700"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate">{opt.label}</div>
-                    {opt.description ? (
-                      <div className="truncate text-xs text-slate-500">{opt.description}</div>
+        <div className="fleet-select-menu fleet-fade-in absolute top-full left-0 z-40 mt-1 w-full overflow-hidden rounded-md border border-slate-200 bg-white shadow-md">
+          {isSearchable ? (
+            <div className="border-b border-slate-100 bg-slate-50/70 p-2">
+              <div className="relative">
+                <FiSearch
+                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                  className="w-full rounded border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#15803D] focus:outline-none focus:ring-1 focus:ring-[#15803D]/30"
+                />
+              </div>
+            </div>
+          ) : null}
+
+          <ul id={listboxId} role="listbox" className="max-h-60 overflow-auto py-1">
+            {filteredOptions.length === 0 ? (
+              <li className="px-3 py-2.5 text-xs text-slate-500">
+                {query.trim() ? 'Sin coincidencias para tu búsqueda' : 'Sin opciones disponibles'}
+              </li>
+            ) : (
+              filteredOptions.map((opt, idx) => {
+                const isSelected = opt.value === value;
+                return (
+                  <li
+                    key={opt.value}
+                    role="option"
+                    aria-selected={isSelected}
+                    data-highlighted={idx === highlightedIndex}
+                    onMouseEnter={() => setHighlightedIndex(idx)}
+                    onClick={() => handleSelect(opt.value)}
+                    className="fleet-select-option flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm text-slate-700"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate">{opt.label}</div>
+                      {opt.description ? (
+                        <div className="truncate text-[11px] text-slate-400 tabular-nums">
+                          {opt.description}
+                        </div>
+                      ) : null}
+                    </div>
+                    {isSelected ? (
+                      <FiCheck className="h-3.5 w-3.5 shrink-0 text-[#15803D]" aria-hidden="true" />
                     ) : null}
-                  </div>
-                  {isSelected ? (
-                    <FiCheck className="h-3.5 w-3.5 shrink-0 text-[#15803D]" aria-hidden="true" />
-                  ) : null}
-                </li>
-              );
-            })
-          )}
-        </ul>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </div>
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-[#8F3A3A]">
           {error}
         </p>
       ) : hint ? (

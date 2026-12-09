@@ -118,6 +118,7 @@ export function DocumentsView() {
     ...vehiclesCatalog.map((v) => ({
       value: v.vehicle_id,
       label: `${v.plate} · ${v.brand} ${v.model} (${v.year})`,
+      description: v.vehicle_id,
     })),
   ];
 
@@ -126,6 +127,7 @@ export function DocumentsView() {
     ...driversCatalog.map((d) => ({
       value: d.id,
       label: `${d.full_name} (${d.document_number})`,
+      description: d.id,
     })),
   ];
 
@@ -289,7 +291,7 @@ export function DocumentsView() {
       header: 'Días restantes',
       align: 'right',
       render: (row) => (
-        <span className="text-xs font-semibold text-[#B45309] tabular-nums">
+        <span className="text-xs font-semibold text-[#8A6234] tabular-nums">
           {row.days_remaining} días
         </span>
       ),
@@ -413,6 +415,12 @@ export function DocumentsView() {
                     complianceOwnerType === 'VEHICLE' ? vehicleSelectOptions : driverSelectOptions
                   }
                   onChange={setComplianceOwnerId}
+                  searchable
+                  searchPlaceholder={
+                    complianceOwnerType === 'VEHICLE'
+                      ? 'Buscar por placa, marca o código…'
+                      : 'Buscar por nombre, documento o código…'
+                  }
                 />
               </div>
               <div className="sm:col-span-3">
@@ -439,7 +447,7 @@ export function DocumentsView() {
                   />
                 </div>
                 {complianceResult.missing_documents.length > 0 ? (
-                  <p className="mt-2 text-[#B91C1C]">
+                  <p className="mt-2 text-[#8F3A3A]">
                     Faltantes o vencidos:{' '}
                     {complianceResult.missing_documents.map(getDocumentTypeLabel).join(', ')}
                   </p>
@@ -531,6 +539,12 @@ export function DocumentsView() {
                   : vehicleSelectOptions
               }
               onChange={(v) => setDocForm((p) => ({ ...p, owner_id: v }))}
+              searchable
+              searchPlaceholder={
+                docForm.document_type === 'DRIVER_LICENSE'
+                  ? 'Buscar por nombre, documento o código…'
+                  : 'Buscar por placa, marca o código…'
+              }
               error={docFormErrors.owner_id}
               required
             />
