@@ -725,7 +725,7 @@ export function MaintenanceView() {
         }
       >
         <form id="create-order-form" onSubmit={m.handleCreateOrder} noValidate className="space-y-4">
-          {m.vehiclesUnavailable || m.activeVehicleOptions.length === 0 ? (
+          {m.vehiclesUnavailable ? (
             <Input
               label="UUID del vehículo"
               name="orderVehicleId"
@@ -743,6 +743,15 @@ export function MaintenanceView() {
               options={m.activeVehicleOptions}
               onChange={(v) => m.setOrderForm((p) => ({ ...p, vehicle_id: v }))}
               error={m.orderFormErrors.vehicle_id}
+              placeholder={m.loadingActiveVehicles ? 'Cargando vehículos activos…' : 'Seleccionar…'}
+              hint={
+                !m.loadingActiveVehicles && m.activeVehicleOptions.length === 0
+                  ? 'No hay vehículos activos disponibles para mantenimiento.'
+                  : undefined
+              }
+              disabled={m.loadingActiveVehicles}
+              searchable
+              searchPlaceholder="Buscar por placa…"
               required
             />
           )}

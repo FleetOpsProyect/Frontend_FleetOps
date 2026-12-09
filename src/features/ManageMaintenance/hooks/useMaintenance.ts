@@ -125,6 +125,10 @@ export function useMaintenance() {
   // Vehicles (G7) to pick and label vehicles instead of typing UUIDs
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [vehiclesUnavailable, setVehiclesUnavailable] = useState(false);
+  // Manual order: active vehicles fetched fresh every time the form opens, so a vehicle
+  // locked since the page loaded is never offered
+  const [activeVehicles, setActiveVehicles] = useState<Vehicle[]>([]);
+  const [loadingActiveVehicles, setLoadingActiveVehicles] = useState(false);
   // Technician: detail of the vehicles in the assigned orders (GET /vehicles/{id})
   const [vehicleDetails, setVehicleDetails] = useState<Record<string, Vehicle>>({});
 
@@ -184,6 +188,21 @@ export function useMaintenance() {
     }
   }, []);
 
+  const loadActiveVehicles = useCallback(async () => {
+    setLoadingActiveVehicles(true);
+    try {
+      const res = await listVehicles({ status: 'ACTIVE', page: 0, size: VEHICLES_LOOKUP_SIZE });
+      // Filtered again on the client in case the API ignores the status parameter
+      setActiveVehicles(res.items.filter((v) => v.status === 'ACTIVE'));
+      setVehiclesUnavailable(false);
+    } catch {
+      setActiveVehicles([]);
+      setVehiclesUnavailable(true);
+    } finally {
+      setLoadingActiveVehicles(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadOrders();
   }, [loadOrders]);
@@ -232,10 +251,8 @@ export function useMaintenance() {
   );
   const activeVehicleOptions = useMemo(
     () =>
-      vehicles
-        .filter((v) => v.status === 'ACTIVE')
-        .map((v) => ({ value: v.vehicle_id, label: `${v.plate} · ${v.brand} ${v.model}` })),
-    [vehicles],
+      activeVehicles.map((v) => ({ value: v.vehicle_id, label: `${v.plate} · ${v.brand} ${v.model}` })),
+    [activeVehicles],
   );
   const allVehicleOptions = useMemo(
     () => vehicles.map((v) => ({ value: v.vehicle_id, label: `${v.plate} · ${v.brand} ${v.model}` })),
@@ -365,6 +382,7 @@ export function useMaintenance() {
     setOrderForm(EMPTY_ORDER_FORM);
     setOrderFormErrors({});
     setOrderModalOpen(true);
+    void loadActiveVehicles();
   };
 
   const handleCreateOrder = async (event: FormEvent) => {
@@ -596,5 +614,6 @@ export function useMaintenance() {
     activeVehicleOptions,
     allVehicleOptions,
     vehiclesUnavailable,
+    loadingActiveVehicles,
   };
 }
