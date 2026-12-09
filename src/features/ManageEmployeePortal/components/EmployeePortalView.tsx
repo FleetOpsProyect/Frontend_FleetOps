@@ -157,7 +157,7 @@ export function EmployeePortalView() {
           </div>
 
           <form onSubmit={handleSubmit} noValidate className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 label="Identificador de empleado"
                 name="employee_id"
@@ -210,6 +210,8 @@ export function EmployeePortalView() {
             </div>
           </form>
         </section>
+
+        <hr className="border-slate-200/80" />
 
         <section className="space-y-3 min-w-0">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
