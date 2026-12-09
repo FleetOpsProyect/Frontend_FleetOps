@@ -43,9 +43,9 @@ export function VehiclesView() {
     canEdit,
     activeTab,
     setActiveTab,
-    auditVehicleId,
     setAuditVehicleId,
     catalogVehicles,
+    selectedAuditVehicle,
     openVehicleDocuments,
     vehicles,
     totals,
@@ -169,9 +169,6 @@ export function VehiclesView() {
       },
     },
   ];
-
-  const selectedAuditVehicle =
-    catalogVehicles.find((v) => v.vehicle_id === auditVehicleId) ?? catalogVehicles[0] ?? null;
 
   const vehicleSelectOptions = catalogVehicles.map((v) => ({
     value: v.vehicle_id,

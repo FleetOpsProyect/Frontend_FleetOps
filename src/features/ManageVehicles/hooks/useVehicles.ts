@@ -47,6 +47,7 @@ export function useVehicles() {
   const [catalogVehicles, setCatalogVehicles] = useState<Vehicle[]>([]);
   const [activeTab, setActiveTab] = useState<'inventory' | 'documents'>('inventory');
   const [auditVehicleId, setAuditVehicleId] = useState('');
+  const [pinnedAuditVehicle, setPinnedAuditVehicle] = useState<Vehicle | null>(null);
   const [summaryCounts, setSummaryCounts] = useState<Record<string, number>>({});
   const [page, setPage] = useState(0);
   const [size] = useState(15);
@@ -99,11 +100,16 @@ export function useVehicles() {
   }, []);
 
   const loadVehicles = useCallback(async () => {
+    // Si está buscando sin filtro de vigencia y ya tenemos el catálogo completo, filtramos al instante sin recargar
+    if (debouncedSearch.trim() && !validUntil && catalogVehicles.length > 0) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setLoadError(null);
     try {
       if (debouncedSearch.trim()) {
-        // Búsqueda global en todas las páginas (no solo la página actual)
         const all = await fetchAllPages(
           (p, s) =>
             listVehicles({
@@ -136,7 +142,7 @@ export function useVehicles() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, typeFilter, validUntil, page, size, debouncedSearch]);
+  }, [statusFilter, typeFilter, validUntil, page, size, debouncedSearch, catalogVehicles.length]);
 
   useEffect(() => {
     loadVehicles();
@@ -147,6 +153,7 @@ export function useVehicles() {
   }, [loadCatalog]);
 
   const openVehicleDocuments = (vehicle: Vehicle) => {
+    setPinnedAuditVehicle(vehicle);
     setAuditVehicleId(vehicle.vehicle_id);
     setActiveTab('documents');
   };
@@ -306,14 +313,22 @@ export function useVehicles() {
   const filteredMatches = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     if (!q) return vehicles;
-    return vehicles.filter(
-      (v) =>
+    const source = !validUntil && catalogVehicles.length > 0 ? catalogVehicles : vehicles;
+    return source.filter((v) => {
+      if (statusFilter !== 'ALL' && v.status.toUpperCase() !== statusFilter.toUpperCase()) {
+        return false;
+      }
+      if (typeFilter !== 'ALL' && v.vehicle_type.toUpperCase() !== typeFilter.toUpperCase()) {
+        return false;
+      }
+      return (
         v.plate.toLowerCase().includes(q) ||
         v.brand.toLowerCase().includes(q) ||
         v.model.toLowerCase().includes(q) ||
-        v.vehicle_id.toLowerCase().includes(q),
-    );
-  }, [vehicles, debouncedSearch]);
+        v.vehicle_id.toLowerCase().includes(q)
+      );
+    });
+  }, [vehicles, catalogVehicles, debouncedSearch, validUntil, statusFilter, typeFilter]);
 
   const displayedVehicles = useMemo(() => {
     if (!isSearching) return filteredMatches;
@@ -322,6 +337,29 @@ export function useVehicles() {
   }, [filteredMatches, isSearching, page, size]);
 
   const effectiveTotal = isSearching ? filteredMatches.length : total;
+
+  // Fusiona el catálogo completo con el vehículo seleccionado puntualmente para que nunca se pierda al venir de página 2+
+  const mergedCatalogVehicles = useMemo(() => {
+    const base = catalogVehicles.length > 0 ? catalogVehicles : vehicles;
+    if (
+      pinnedAuditVehicle &&
+      !base.some((v) => v.vehicle_id === pinnedAuditVehicle.vehicle_id)
+    ) {
+      return [pinnedAuditVehicle, ...base];
+    }
+    return base;
+  }, [catalogVehicles, vehicles, pinnedAuditVehicle]);
+
+  const selectedAuditVehicle = useMemo(() => {
+    if (auditVehicleId) {
+      const fromCatalog = mergedCatalogVehicles.find((v) => v.vehicle_id === auditVehicleId);
+      if (fromCatalog) return fromCatalog;
+      const fromPage = vehicles.find((v) => v.vehicle_id === auditVehicleId);
+      if (fromPage) return fromPage;
+      if (pinnedAuditVehicle?.vehicle_id === auditVehicleId) return pinnedAuditVehicle;
+    }
+    return mergedCatalogVehicles[0] ?? null;
+  }, [auditVehicleId, mergedCatalogVehicles, vehicles, pinnedAuditVehicle]);
 
   const totals = useMemo(() => {
     const active = summaryCounts.ACTIVE ?? 0;
@@ -345,8 +383,13 @@ export function useVehicles() {
     activeTab,
     setActiveTab,
     auditVehicleId,
-    setAuditVehicleId,
-    catalogVehicles: catalogVehicles.length > 0 ? catalogVehicles : vehicles,
+    setAuditVehicleId: (id: string) => {
+      setAuditVehicleId(id);
+      const found = mergedCatalogVehicles.find((v) => v.vehicle_id === id) ?? null;
+      if (found) setPinnedAuditVehicle(found);
+    },
+    catalogVehicles: mergedCatalogVehicles,
+    selectedAuditVehicle,
     openVehicleDocuments,
     vehicles: displayedVehicles,
     totals,
@@ -376,7 +419,7 @@ export function useVehicles() {
     },
     loading,
     loadError,
-    loadVehicles,
+    loadVehicles: () => Promise.all([loadVehicles(), loadCatalog()]),
     resetFilters,
     createOpen,
     setCreateOpen,
