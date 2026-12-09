@@ -84,7 +84,7 @@ export function CopyableId({
             aria-live="polite"
             className="fleet-fade-in pointer-events-none absolute right-0 bottom-full z-50 mb-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-900 shadow-md"
           >
-            <FiCheck className="h-3 w-3 text-[#1E6F43]" aria-hidden="true" />
+            <FiCheck className="h-3 w-3 text-[#15803D]" aria-hidden="true" />
             <span>
               {labelPrefix} {shortLabel} copiado
             </span>

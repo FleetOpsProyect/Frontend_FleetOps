@@ -141,7 +141,7 @@ export function VehiclesView() {
         const actions: RowActionItem[] = [
           {
             label: 'Documentos',
-            icon: <FiFileText className="h-3.5 w-3.5 text-[#1E6F43]" />,
+            icon: <FiFileText className="h-3.5 w-3.5" />,
             onClick: () => openVehicleDocuments(row),
           },
           {

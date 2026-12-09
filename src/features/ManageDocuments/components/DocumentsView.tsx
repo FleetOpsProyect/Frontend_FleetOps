@@ -218,7 +218,7 @@ export function DocumentsView() {
             ? [
                 {
                   label: 'Renovar',
-                  icon: <FiRepeat className="h-3.5 w-3.5 text-[#1E6F43]" />,
+                  icon: <FiRepeat className="h-3.5 w-3.5" />,
                   onClick: () => openRenewDoc(row),
                 },
               ]
@@ -284,7 +284,7 @@ export function DocumentsView() {
       header: 'Días restantes',
       align: 'right',
       render: (row) => (
-        <span className="text-xs font-semibold text-[#8A6234] tabular-nums">
+        <span className="text-xs font-medium text-slate-700 tabular-nums">
           {row.days_remaining} días
         </span>
       ),
@@ -440,7 +440,7 @@ export function DocumentsView() {
                   />
                 </div>
                 {complianceResult.missing_documents.length > 0 ? (
-                  <p className="mt-2 text-[#8F3A3A]">
+                  <p className="mt-2 text-[#B91C1C]">
                     Faltantes o vencidos:{' '}
                     {complianceResult.missing_documents.map(getDocumentTypeLabel).join(', ')}
                   </p>

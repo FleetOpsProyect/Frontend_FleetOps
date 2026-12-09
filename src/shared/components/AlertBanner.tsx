@@ -13,10 +13,10 @@ interface AlertBannerProps {
 }
 
 const STYLES: Record<BannerVariant, string> = {
-  info: 'border-slate-200 border-l-slate-400 bg-slate-50 text-slate-800',
-  warning: 'border-stone-200 border-l-[#B0834F] bg-[#FAF8F5] text-stone-800',
-  error: 'border-rose-200/70 border-l-[#A85454] bg-[#FCF8F8] text-stone-900',
-  success: 'border-emerald-200/70 border-l-[#2E7D52] bg-[#F5FAF7] text-slate-900',
+  info: 'border-slate-200 border-l-slate-500 bg-slate-50 text-slate-800',
+  warning: 'border-amber-200 border-l-amber-600 bg-amber-50/70 text-amber-950',
+  error: 'border-red-200 border-l-red-700 bg-red-50/70 text-red-950',
+  success: 'border-emerald-200 border-l-emerald-700 bg-emerald-50/70 text-emerald-950',
 };
 
 const ICONS: Record<BannerVariant, typeof FiInfo> = {

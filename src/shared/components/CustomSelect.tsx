@@ -136,7 +136,7 @@ export function CustomSelect({
       {label ? (
         <label htmlFor={id} className="text-xs font-medium text-slate-700">
           {label}
-          {required ? <span className="ml-0.5 text-[#8F3A3A]">*</span> : null}
+          {required ? <span className="ml-0.5 text-red-700">*</span> : null}
         </label>
       ) : null}
 
@@ -150,7 +150,7 @@ export function CustomSelect({
         onClick={toggleOpen}
         onKeyDown={handleKeyDown}
         className={`fleet-select-trigger flex h-9 w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-left text-sm focus-visible:outline-none disabled:bg-slate-50 disabled:text-slate-500 cursor-pointer ${
-          error ? 'border-[#A85454]' : 'border-slate-300'
+          error ? 'border-red-500' : 'border-slate-300'
         }`}
       >
         <span className={`truncate ${selectedOption ? 'text-slate-900' : 'text-slate-400'}`}>
@@ -225,7 +225,7 @@ export function CustomSelect({
       ) : null}
 
       {error ? (
-        <p role="alert" className="text-xs text-[#8F3A3A]">
+        <p role="alert" className="text-xs text-red-700">
           {error}
         </p>
       ) : hint ? (

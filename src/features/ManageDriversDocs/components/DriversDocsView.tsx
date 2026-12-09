@@ -109,7 +109,7 @@ export function DriversDocsView() {
         const actions: RowActionItem[] = [
           {
             label: 'Gestionar licencia',
-            icon: <FiFileText className="h-3.5 w-3.5 text-[#1E6F43]" />,
+            icon: <FiFileText className="h-3.5 w-3.5" />,
             onClick: () => setDocsTarget(row),
           },
           ...(canEdit
@@ -125,7 +125,7 @@ export function DriversDocsView() {
             ? [
                 {
                   label: 'Registrar alta médica',
-                  icon: <FiHeart className="h-3.5 w-3.5 text-[#1E6F43]" />,
+                  icon: <FiHeart className="h-3.5 w-3.5" />,
                   onClick: () => setMedicalTarget(row),
                 },
               ]
