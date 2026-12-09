@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { Button } from './Button';
 import { EmptyState } from './EmptyState';
@@ -43,7 +43,11 @@ export function DataTable<T>({
   total,
   onPageChange,
 }: DataTableProps<T>) {
-  if (loading) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  // Solo reemplaza la tabla por el skeleton en la carga inicial (sin filas previas).
+  // Al paginar con filas existentes, se mantienen visibles atenuadas para no perder el scroll.
+  if (loading && rows.length === 0) {
     return <LoadingState rows={5} />;
   }
 
@@ -64,10 +68,29 @@ export function DataTable<T>({
   const dataColumns = columns.filter((c) => !ACTION_KEYS.has(c.key));
   const actionColumn = columns.find((c) => ACTION_KEYS.has(c.key));
 
+  const handlePageChange = (nextPage: number) => {
+    if (!onPageChange) return;
+    const savedScrollY = window.scrollY;
+    onPageChange(nextPage);
+    window.requestAnimationFrame(() => {
+      if (Math.abs(window.scrollY - savedScrollY) > 4) {
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' as ScrollBehavior });
+      }
+    });
+  };
+
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <div
+      ref={wrapperRef}
+      className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+      aria-busy={loading}
+    >
       {/* Vista móvil en tarjetas apiladas */}
-      <div className="divide-y divide-slate-200 md:hidden">
+      <div
+        className={`divide-y divide-slate-200 transition-opacity duration-150 md:hidden ${
+          loading ? 'pointer-events-none opacity-55' : 'opacity-100'
+        }`}
+      >
         {rows.map((row) => {
           const id = rowKey(row);
           const isSelected = selectedRowKey === id;
@@ -104,7 +127,11 @@ export function DataTable<T>({
       </div>
 
       {/* Vista escritorio y tablet en tabla */}
-      <div className="hidden overflow-x-auto md:block">
+      <div
+        className={`hidden overflow-x-auto transition-opacity duration-150 md:block ${
+          loading ? 'pointer-events-none opacity-55' : 'opacity-100'
+        }`}
+      >
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50">
@@ -154,13 +181,14 @@ export function DataTable<T>({
         <div className="flex flex-col gap-2.5 border-t border-slate-200 bg-slate-50/50 px-4 py-2.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
           <span className="tabular-nums">
             Mostrando {startIdx}–{endIdx} de {total} registros
+            {loading ? <span className="ml-2 text-slate-400">· Actualizando…</span> : null}
           </span>
           <div className="flex items-center justify-between gap-2 sm:justify-end">
             <Button
               variant="secondary"
               size="sm"
-              disabled={page <= 0}
-              onClick={() => onPageChange(page - 1)}
+              disabled={loading || page <= 0}
+              onClick={() => handlePageChange(page - 1)}
               icon={<FiChevronLeft className="h-3.5 w-3.5" />}
             >
               Anterior
@@ -171,8 +199,8 @@ export function DataTable<T>({
             <Button
               variant="secondary"
               size="sm"
-              disabled={page + 1 >= totalPages}
-              onClick={() => onPageChange(page + 1)}
+              disabled={loading || page + 1 >= totalPages}
+              onClick={() => handlePageChange(page + 1)}
             >
               <span>Siguiente</span>
               <FiChevronRight className="ml-1 inline h-3.5 w-3.5" aria-hidden="true" />

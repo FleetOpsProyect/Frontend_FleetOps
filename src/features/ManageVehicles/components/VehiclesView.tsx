@@ -241,7 +241,7 @@ export function VehiclesView() {
           <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
             <div className="vehicles-filter-bar">
               <Input
-                label="Buscar en la página actual"
+                label="Buscar vehículo"
                 name="vehicleSearch"
                 placeholder="Placa, marca, modelo o código…"
                 value={searchText}

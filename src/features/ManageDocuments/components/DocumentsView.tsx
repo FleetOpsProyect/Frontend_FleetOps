@@ -51,6 +51,8 @@ export function DocumentsView() {
     docsPage,
     setDocsPage,
     docsTotal,
+    docSearch,
+    setDocSearch,
     docOwnerFilter,
     setDocOwnerFilter,
     docTypeFilter,
@@ -325,7 +327,14 @@ export function DocumentsView() {
 
       {activeTab === 'documents' ? (
         <div className="space-y-4">
-          <div className="documents-filter-grid rounded-lg border border-slate-200 bg-white p-4">
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+            <Input
+              label="Buscar documento"
+              name="docSearch"
+              placeholder="Póliza, entidad, placa o nombre…"
+              value={docSearch}
+              onChange={(e) => setDocSearch(e.target.value)}
+            />
             <CustomSelect
               label="Propietario"
               value={docOwnerFilter}

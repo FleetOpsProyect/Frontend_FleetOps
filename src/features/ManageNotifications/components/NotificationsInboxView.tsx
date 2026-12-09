@@ -223,7 +223,7 @@ export function NotificationsInboxView() {
           </div>
         ) : null}
 
-        {loading ? (
+        {loading && notifications.length === 0 ? (
           <div className="p-5">
             <LoadingState rows={6} />
           </div>
@@ -237,7 +237,11 @@ export function NotificationsInboxView() {
           </div>
         ) : (
           <>
-            <div className="notifications-inbox-scroll max-h-[calc(100vh-330px)] min-h-[280px] overflow-y-auto">
+            <div
+              className={`notifications-inbox-scroll max-h-[calc(100vh-330px)] min-h-[280px] overflow-y-auto transition-opacity duration-150 ${
+                loading ? 'pointer-events-none opacity-55' : 'opacity-100'
+              }`}
+            >
               <ul className="divide-y divide-slate-200">
               {notifications.map((item) => {
                 const isPending = (item.acknowledgement_status ?? '').toUpperCase() === 'PENDING';

@@ -9,6 +9,7 @@ import type {
   Vehicle,
 } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
+import { fetchAllPages } from '../../../shared/utils/pagination';
 import { getVehicleDetail, listVehicles } from '../../ManageVehicles/services/vehiclesService';
 import {
   addMaintenanceLog,
@@ -176,8 +177,10 @@ export function useMaintenance() {
 
   const loadVehicles = useCallback(async () => {
     try {
-      const res = await listVehicles({ page: 0, size: VEHICLES_LOOKUP_SIZE });
-      setVehicles(res.items);
+      const all = await fetchAllPages((p, s) => listVehicles({ page: p, size: s }), {
+        pageSize: VEHICLES_LOOKUP_SIZE,
+      });
+      setVehicles(all);
       setVehiclesUnavailable(false);
     } catch {
       setVehiclesUnavailable(true);

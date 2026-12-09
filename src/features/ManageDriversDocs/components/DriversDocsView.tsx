@@ -31,6 +31,8 @@ export function DriversDocsView() {
     driversPage,
     setDriversPage,
     driversTotal,
+    driverSearch,
+    setDriverSearch,
     driverStatusFilter,
     setDriverStatusFilter,
     driverValidUntil,
@@ -168,7 +170,14 @@ export function DriversDocsView() {
       />
 
       <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-3 lg:items-end">
+        <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+          <Input
+            label="Buscar conductor"
+            name="driverSearch"
+            placeholder="Nombre, cédula, correo o código…"
+            value={driverSearch}
+            onChange={(e) => setDriverSearch(e.target.value)}
+          />
           <CustomSelect
             label="Estado de conductor"
             value={driverStatusFilter}
@@ -183,10 +192,11 @@ export function DriversDocsView() {
             onChange={(e) => setDriverValidUntil(e.target.value)}
           />
           <div className="flex items-end">
-            {driverValidUntil || driverStatusFilter !== 'ALL' ? (
+            {driverSearch || driverValidUntil || driverStatusFilter !== 'ALL' ? (
               <Button
                 variant="secondary"
                 onClick={() => {
+                  setDriverSearch('');
                   setDriverStatusFilter('ALL');
                   setDriverValidUntil('');
                 }}

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
+import { useDebounce } from '../../../shared/hooks/useDebounce';
 import type {
   ComplianceResponse,
   DocumentOwnerType,
@@ -12,6 +13,7 @@ import type {
 } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import { getTodayDateInput } from '../../../shared/utils/formatters';
+import { fetchAllPages } from '../../../shared/utils/pagination';
 import { isValidDateRange, isValidUuid } from '../../../shared/utils/validators';
 import { listDrivers } from '../../ManageDriversDocs/services/driversDocsService';
 import { listVehicles } from '../../ManageVehicles/services/vehiclesService';
@@ -45,6 +47,9 @@ export function useDocuments() {
   const [docOwnerFilter, setDocOwnerFilter] = useState('ALL');
   const [docTypeFilter, setDocTypeFilter] = useState('ALL');
   const [docStatusFilter, setDocStatusFilter] = useState('ALL');
+  const [docSearch, setDocSearch] = useState('');
+  const debouncedDocSearch = useDebounce(docSearch, 200);
+  const isDocSearching = debouncedDocSearch.trim().length > 0;
   const [loadingDocs, setLoadingDocs] = useState(true);
   const [docsError, setDocsError] = useState<NormalizedApiError | null>(null);
 
@@ -104,12 +109,12 @@ export function useDocuments() {
   useEffect(() => {
     let active = true;
     Promise.allSettled([
-      listVehicles({ page: 0, size: 100 }),
-      listDrivers({ page: 0, size: 100 }),
+      fetchAllPages((p, s) => listVehicles({ page: p, size: s }), { pageSize: 100 }),
+      fetchAllPages((p, s) => listDrivers({ page: p, size: s }), { pageSize: 100 }),
     ]).then(([vRes, dRes]) => {
       if (!active) return;
-      if (vRes.status === 'fulfilled') setVehiclesCatalog(vRes.value.items);
-      if (dRes.status === 'fulfilled') setDriversCatalog(dRes.value.items);
+      if (vRes.status === 'fulfilled') setVehiclesCatalog(vRes.value);
+      if (dRes.status === 'fulfilled') setDriversCatalog(dRes.value);
     });
     return () => {
       active = false;
@@ -120,21 +125,37 @@ export function useDocuments() {
     setLoadingDocs(true);
     setDocsError(null);
     try {
-      const res = await listDocuments({
-        owner_type: docOwnerFilter,
-        document_type: docTypeFilter,
-        status: docStatusFilter,
-        page: docsPage,
-        size: 15,
-      });
-      setDocuments(res.items);
-      setDocsTotal(res.total);
+      if (isDocSearching) {
+        const all = await fetchAllPages(
+          (p, s) =>
+            listDocuments({
+              owner_type: docOwnerFilter,
+              document_type: docTypeFilter,
+              status: docStatusFilter,
+              page: p,
+              size: s,
+            }),
+          { pageSize: 100 },
+        );
+        setDocuments(all);
+        setDocsTotal(all.length);
+      } else {
+        const res = await listDocuments({
+          owner_type: docOwnerFilter,
+          document_type: docTypeFilter,
+          status: docStatusFilter,
+          page: docsPage,
+          size: 15,
+        });
+        setDocuments(res.items);
+        setDocsTotal(res.total);
+      }
     } catch (err) {
       setDocsError(normalizeApiError(err));
     } finally {
       setLoadingDocs(false);
     }
-  }, [docOwnerFilter, docTypeFilter, docStatusFilter, docsPage]);
+  }, [docOwnerFilter, docTypeFilter, docStatusFilter, docsPage, isDocSearching]);
 
   const loadExpiring = useCallback(async () => {
     setLoadingExpiring(true);
@@ -318,16 +339,53 @@ export function useDocuments() {
     }
   };
 
+  const filteredDocs = useMemo(() => {
+    const q = debouncedDocSearch.trim().toLowerCase();
+    if (!q) return documents;
+    return documents.filter((doc) => {
+      const veh = vehiclesCatalog.find((v) => v.vehicle_id === doc.owner_id);
+      const drv = driversCatalog.find((d) => d.id === doc.owner_id);
+      const hay = [
+        doc.document_number,
+        doc.issuing_entity,
+        doc.document_type,
+        doc.owner_id,
+        veh?.plate,
+        veh?.brand,
+        veh?.model,
+        drv?.full_name,
+        drv?.document_number,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [documents, debouncedDocSearch, vehiclesCatalog, driversCatalog]);
+
+  const displayedDocs = useMemo(() => {
+    if (!isDocSearching) return filteredDocs;
+    const start = docsPage * 15;
+    return filteredDocs.slice(start, start + 15);
+  }, [filteredDocs, isDocSearching, docsPage]);
+
+  const effectiveDocsTotal = isDocSearching ? filteredDocs.length : docsTotal;
+
   return {
     canEdit,
     activeTab,
     setActiveTab,
     vehiclesCatalog,
     driversCatalog,
-    documents,
+    documents: displayedDocs,
     docsPage,
     setDocsPage,
-    docsTotal,
+    docsTotal: effectiveDocsTotal,
+    docSearch,
+    setDocSearch: (v: string) => {
+      setDocSearch(v);
+      setDocsPage(0);
+    },
     docOwnerFilter,
     setDocOwnerFilter: (v: string) => {
       setDocOwnerFilter(v);

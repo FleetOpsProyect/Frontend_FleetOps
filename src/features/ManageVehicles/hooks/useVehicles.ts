@@ -9,6 +9,7 @@ import type {
   VehicleHistoryItem,
 } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
+import { fetchAllPages } from '../../../shared/utils/pagination';
 import {
   createVehicle,
   deleteVehicle,
@@ -83,50 +84,67 @@ export function useVehicles() {
   const [deleteTarget, setDeleteTarget] = useState<Vehicle | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const loadCatalog = useCallback(async () => {
+    try {
+      const all = await fetchAllPages((p, s) => listVehicles({ page: p, size: s }), {
+        pageSize: 100,
+      });
+      setCatalogVehicles(all);
+      if (all.length > 0) {
+        setAuditVehicleId((prev) => prev || all[0].vehicle_id);
+      }
+    } catch {
+      // Mantiene los vehículos de la página actual como respaldo
+    }
+  }, []);
+
   const loadVehicles = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await listVehicles({
-        status: statusFilter,
-        type: typeFilter,
-        valid_until: validUntil || undefined,
-        page,
-        size,
-      });
-      setVehicles(res.items);
-      setTotal(res.total);
-      if (Object.keys(res.summaryCounts).length > 0) {
-        setSummaryCounts(res.summaryCounts);
+      if (debouncedSearch.trim()) {
+        // Búsqueda global en todas las páginas (no solo la página actual)
+        const all = await fetchAllPages(
+          (p, s) =>
+            listVehicles({
+              status: statusFilter,
+              type: typeFilter,
+              valid_until: validUntil || undefined,
+              page: p,
+              size: s,
+            }),
+          { pageSize: 100 },
+        );
+        setVehicles(all);
+        setTotal(all.length);
+      } else {
+        const res = await listVehicles({
+          status: statusFilter,
+          type: typeFilter,
+          valid_until: validUntil || undefined,
+          page,
+          size,
+        });
+        setVehicles(res.items);
+        setTotal(res.total);
+        if (Object.keys(res.summaryCounts).length > 0) {
+          setSummaryCounts(res.summaryCounts);
+        }
       }
     } catch (err) {
       setLoadError(normalizeApiError(err));
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, typeFilter, validUntil, page, size]);
+  }, [statusFilter, typeFilter, validUntil, page, size, debouncedSearch]);
 
   useEffect(() => {
     loadVehicles();
   }, [loadVehicles]);
 
   useEffect(() => {
-    let active = true;
-    listVehicles({ page: 0, size: 100 })
-      .then((res) => {
-        if (!active) return;
-        setCatalogVehicles(res.items);
-        if (res.items.length > 0) {
-          setAuditVehicleId((prev) => prev || res.items[0].vehicle_id);
-        }
-      })
-      .catch(() => {
-        // Mantiene los vehículos de la página actual como respaldo
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    loadCatalog();
+  }, [loadCatalog]);
 
   const openVehicleDocuments = (vehicle: Vehicle) => {
     setAuditVehicleId(vehicle.vehicle_id);
@@ -227,7 +245,7 @@ export function useVehicles() {
       toast.success('Vehículo registrado', `Placa ${created.plate} añadida en estado Activo.`);
       setCreateForm(INITIAL_CREATE_FORM);
       setCreateOpen(false);
-      await loadVehicles();
+      await Promise.all([loadVehicles(), loadCatalog()]);
     } catch (err) {
       const normalized = normalizeApiError(err);
       setCreateErrors((prev) => ({ ...prev, ...normalized.fields }));
@@ -255,7 +273,7 @@ export function useVehicles() {
       });
       toast.success('Vehículo actualizado', `Se guardaron los cambios para ${updated.plate}.`);
       setEditTarget(null);
-      await loadVehicles();
+      await Promise.all([loadVehicles(), loadCatalog()]);
     } catch (err) {
       const normalized = normalizeApiError(err);
       setEditErrors((prev) => ({ ...prev, ...normalized.fields }));
@@ -275,7 +293,7 @@ export function useVehicles() {
         `Placa ${deleteTarget.plate} marcada con borrado lógico.`,
       );
       setDeleteTarget(null);
-      await loadVehicles();
+      await Promise.all([loadVehicles(), loadCatalog()]);
     } catch (err) {
       toast.error('No se pudo eliminar el vehículo', normalizeApiError(err).message);
     } finally {
@@ -283,7 +301,9 @@ export function useVehicles() {
     }
   };
 
-  const filteredVehicles = useMemo(() => {
+  const isSearching = debouncedSearch.trim().length > 0;
+
+  const filteredMatches = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     if (!q) return vehicles;
     return vehicles.filter(
@@ -294,6 +314,14 @@ export function useVehicles() {
         v.vehicle_id.toLowerCase().includes(q),
     );
   }, [vehicles, debouncedSearch]);
+
+  const displayedVehicles = useMemo(() => {
+    if (!isSearching) return filteredMatches;
+    const start = page * size;
+    return filteredMatches.slice(start, start + size);
+  }, [filteredMatches, isSearching, page, size]);
+
+  const effectiveTotal = isSearching ? filteredMatches.length : total;
 
   const totals = useMemo(() => {
     const active = summaryCounts.ACTIVE ?? 0;
@@ -320,12 +348,12 @@ export function useVehicles() {
     setAuditVehicleId,
     catalogVehicles: catalogVehicles.length > 0 ? catalogVehicles : vehicles,
     openVehicleDocuments,
-    vehicles: filteredVehicles,
+    vehicles: displayedVehicles,
     totals,
     page,
     setPage,
     size,
-    total,
+    total: effectiveTotal,
     statusFilter,
     setStatusFilter: (v: string) => {
       setStatusFilter(v);
@@ -342,7 +370,10 @@ export function useVehicles() {
       setPage(0);
     },
     searchText,
-    setSearchText,
+    setSearchText: (v: string) => {
+      setSearchText(v);
+      setPage(0);
+    },
     loading,
     loadError,
     loadVehicles,

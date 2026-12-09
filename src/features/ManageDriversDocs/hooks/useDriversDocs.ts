@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
+import { useDebounce } from '../../../shared/hooks/useDebounce';
 import { listDocuments } from '../../../shared/services/documentsApi';
 import type { Driver, FleetDocument, NormalizedApiError } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
+import { fetchAllPages } from '../../../shared/utils/pagination';
 import {
   createDriver,
   getDriverDetail,
@@ -25,6 +27,9 @@ export function useDriversDocs() {
   const [driversTotal, setDriversTotal] = useState(0);
   const [driverStatusFilter, setDriverStatusFilter] = useState('ALL');
   const [driverValidUntil, setDriverValidUntil] = useState('');
+  const [driverSearch, setDriverSearch] = useState('');
+  const debouncedSearch = useDebounce(driverSearch, 200);
+  const isSearching = debouncedSearch.trim().length > 0;
   const [loadingDrivers, setLoadingDrivers] = useState(true);
   const [driversError, setDriversError] = useState<NormalizedApiError | null>(null);
 
@@ -48,14 +53,18 @@ export function useDriversDocs() {
 
   const loadDriverLicenses = useCallback(async () => {
     try {
-      const res = await listDocuments({
-        owner_type: 'DRIVER',
-        document_type: 'DRIVER_LICENSE',
-        page: 0,
-        size: 100,
-      });
+      const all = await fetchAllPages(
+        (p, s) =>
+          listDocuments({
+            owner_type: 'DRIVER',
+            document_type: 'DRIVER_LICENSE',
+            page: p,
+            size: s,
+          }),
+        { pageSize: 100 },
+      );
       const map: Record<string, FleetDocument> = {};
-      for (const doc of res.items) {
+      for (const doc of all) {
         const st = (doc.status ?? '').toUpperCase();
         if (st === 'REPLACED' || st === 'CANCELLED') continue;
         if (!map[doc.owner_id]) {
@@ -72,20 +81,35 @@ export function useDriversDocs() {
     setLoadingDrivers(true);
     setDriversError(null);
     try {
-      const res = await listDrivers({
-        status: driverStatusFilter,
-        valid_until: driverValidUntil || undefined,
-        page: driversPage,
-        size: 15,
-      });
-      setDrivers(res.items);
-      setDriversTotal(res.total);
+      if (isSearching) {
+        const all = await fetchAllPages(
+          (p, s) =>
+            listDrivers({
+              status: driverStatusFilter,
+              valid_until: driverValidUntil || undefined,
+              page: p,
+              size: s,
+            }),
+          { pageSize: 100 },
+        );
+        setDrivers(all);
+        setDriversTotal(all.length);
+      } else {
+        const res = await listDrivers({
+          status: driverStatusFilter,
+          valid_until: driverValidUntil || undefined,
+          page: driversPage,
+          size: 15,
+        });
+        setDrivers(res.items);
+        setDriversTotal(res.total);
+      }
     } catch (err) {
       setDriversError(normalizeApiError(err));
     } finally {
       setLoadingDrivers(false);
     }
-  }, [driverStatusFilter, driverValidUntil, driversPage]);
+  }, [driverStatusFilter, driverValidUntil, driversPage, isSearching]);
 
   useEffect(() => {
     loadDrivers();
@@ -202,12 +226,34 @@ export function useDriversDocs() {
     }
   };
 
+  const filteredDrivers = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
+    if (!q) return drivers;
+    return drivers.filter((d) => {
+      const hay = `${d.full_name} ${d.document_number} ${d.email} ${d.phone ?? ''} ${d.id}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [drivers, debouncedSearch]);
+
+  const displayedDrivers = useMemo(() => {
+    if (!isSearching) return filteredDrivers;
+    const start = driversPage * 15;
+    return filteredDrivers.slice(start, start + 15);
+  }, [filteredDrivers, isSearching, driversPage]);
+
+  const effectiveDriversTotal = isSearching ? filteredDrivers.length : driversTotal;
+
   return {
     canEdit,
-    drivers,
+    drivers: displayedDrivers,
     driversPage,
     setDriversPage,
-    driversTotal,
+    driversTotal: effectiveDriversTotal,
+    driverSearch,
+    setDriverSearch: (v: string) => {
+      setDriverSearch(v);
+      setDriversPage(0);
+    },
     driverStatusFilter,
     setDriverStatusFilter: (v: string) => {
       setDriverStatusFilter(v);

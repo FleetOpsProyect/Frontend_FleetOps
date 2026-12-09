@@ -112,11 +112,20 @@ export function useTelemetryAudit() {
       setRoutesPage(0);
     },
     vehicleFilter,
-    setVehicleFilter,
+    setVehicleFilter: (v: string) => {
+      setVehicleFilter(v);
+      setRoutesPage(0);
+    },
     dateFrom,
-    setDateFrom,
+    setDateFrom: (v: string) => {
+      setDateFrom(v);
+      setRoutesPage(0);
+    },
     dateTo,
-    setDateTo,
+    setDateTo: (v: string) => {
+      setDateTo(v);
+      setRoutesPage(0);
+    },
     loadingRoutes,
     routesError,
     loadRoutes,
