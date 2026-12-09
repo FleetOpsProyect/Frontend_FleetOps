@@ -22,6 +22,9 @@ const VehiclesPage = lazy(() =>
 const DriversDocsPage = lazy(() =>
   import('../page/DriversDocsPage').then((m) => ({ default: m.DriversDocsPage })),
 );
+const DocumentsPage = lazy(() =>
+  import('../page/DocumentsPage').then((m) => ({ default: m.DocumentsPage })),
+);
 const AssignmentsPage = lazy(() =>
   import('../page/AssignmentsPage').then((m) => ({ default: m.AssignmentsPage })),
 );
@@ -98,12 +101,26 @@ export function AppRouter() {
           />
 
           <Route
-            path="/conductores-documentacion"
+            path="/conductores"
             element={
               <PrivateRoute allowedRoles={['FLEET_ADMIN']}>
                 <DriversDocsPage />
               </PrivateRoute>
             }
+          />
+
+          <Route
+            path="/documentacion"
+            element={
+              <PrivateRoute allowedRoles={['FLEET_ADMIN']}>
+                <DocumentsPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/conductores-documentacion"
+            element={<Navigate to="/conductores" replace />}
           />
 
           <Route

@@ -8,6 +8,7 @@ import {
   FiDroplet,
   FiFileText,
   FiNavigation,
+  FiShield,
   FiTool,
   FiTruck,
   FiUsers,
@@ -52,10 +53,17 @@ export const APP_NAVIGATION: NavRouteItem[] = [
     allowedRoles: ['FLEET_ADMIN'],
   },
   {
-    path: '/conductores-documentacion',
-    label: 'Conductores y documentos',
+    path: '/conductores',
+    label: 'Conductores',
     section: 'Administración de flota',
     icon: FiUsers,
+    allowedRoles: ['FLEET_ADMIN'],
+  },
+  {
+    path: '/documentacion',
+    label: 'Documentación legal',
+    section: 'Administración de flota',
+    icon: FiShield,
     allowedRoles: ['FLEET_ADMIN'],
   },
   {

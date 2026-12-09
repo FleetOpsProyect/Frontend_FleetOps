@@ -1,15 +1,25 @@
-import { FiEdit2, FiEye, FiPlus, FiRefreshCw, FiRotateCcw, FiTrash2 } from 'react-icons/fi';
+import {
+  FiEdit2,
+  FiEye,
+  FiFileText,
+  FiPlus,
+  FiRefreshCw,
+  FiRotateCcw,
+  FiTrash2,
+} from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
+import { EntityDocumentsPanel } from '../../../shared/components/EntityDocumentsPanel';
 import { Input } from '../../../shared/components/Input';
 import { LoadingState } from '../../../shared/components/LoadingState';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
 import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
+import { TabNav } from '../../../shared/components/TabNav';
 import { TextArea } from '../../../shared/components/TextArea';
 import type { Vehicle } from '../../../shared/types/domain';
 import {
@@ -29,6 +39,12 @@ import '../styles/vehicles.css';
 export function VehiclesView() {
   const {
     canEdit,
+    activeTab,
+    setActiveTab,
+    auditVehicleId,
+    setAuditVehicleId,
+    catalogVehicles,
+    openVehicleDocuments,
     vehicles,
     totals,
     page,
@@ -120,7 +136,15 @@ export function VehiclesView() {
       header: 'Acciones',
       align: 'right',
       render: (row) => (
-        <div className="inline-flex items-center gap-1">
+        <div className="inline-flex flex-wrap items-center justify-end gap-1">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => openVehicleDocuments(row)}
+            icon={<FiFileText className="h-3.5 w-3.5 text-[#15803D]" />}
+          >
+            Documentos
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -156,11 +180,19 @@ export function VehiclesView() {
     },
   ];
 
+  const selectedAuditVehicle =
+    catalogVehicles.find((v) => v.vehicle_id === auditVehicleId) ?? catalogVehicles[0] ?? null;
+
+  const vehicleSelectOptions = catalogVehicles.map((v) => ({
+    value: v.vehicle_id,
+    label: `${v.plate} · ${v.brand} ${v.model} (${v.year})`,
+  }));
+
   return (
     <div>
       <PageHeader
         title="Inventario de vehículos"
-        subtitle="Administración centralizada de flota, odómetro oficial sincronizado e historial de estados."
+        subtitle="Administración de flota, odómetro oficial, historial de estados y auditoría documental por vehículo."
         actions={
           <>
             <Button
@@ -184,86 +216,146 @@ export function VehiclesView() {
         }
       />
 
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total flota" value={formatInteger(totals.fleetTotal)} />
-        <StatCard
-          label="Disponibles (activos)"
-          value={formatInteger(totals.active)}
-          helper={totals.onRoute > 0 ? `${totals.onRoute} en ruta actualmente` : undefined}
-          tone="positive"
-        />
-        <StatCard
-          label="En mantenimiento"
-          value={formatInteger(totals.maintenance)}
-          tone={totals.maintenance > 0 ? 'warning' : 'default'}
-        />
-        <StatCard
-          label="Bloqueados o inactivos"
-          value={formatInteger(totals.blocked)}
-          tone={totals.blocked > 0 ? 'danger' : 'default'}
-        />
-      </div>
-
-      <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-        <div className="vehicles-filter-bar">
-          <Input
-            label="Buscar en la página actual"
-            name="vehicleSearch"
-            placeholder="Placa, marca, modelo o código…"
-            value={searchText}
-            onChange={(e) => setSearchText(e.target.value)}
-          />
-          <CustomSelect
-            label="Tipo"
-            value={typeFilter}
-            options={VEHICLE_TYPE_FILTER_OPTIONS}
-            onChange={setTypeFilter}
-          />
-          <CustomSelect
-            label="Estado"
-            value={statusFilter}
-            options={VEHICLE_STATUS_FILTER_OPTIONS}
-            onChange={setStatusFilter}
-          />
-          <Input
-            label="Documentos vigentes hasta"
-            name="validUntil"
-            type="date"
-            value={validUntil}
-            onChange={(e) => setValidUntil(e.target.value)}
-          />
-          <Button
-            variant="secondary"
-            onClick={resetFilters}
-            icon={<FiRotateCcw className="h-3.5 w-3.5" />}
-          >
-            Limpiar
-          </Button>
-        </div>
-      </section>
-
-      {loadError ? (
-        <AlertBanner
-          variant="error"
-          title="No fue posible cargar los vehículos"
-          message={loadError.message}
-          onRetry={loadVehicles}
-          className="mb-4"
-        />
-      ) : null}
-
-      <DataTable
-        columns={columns}
-        rows={vehicles}
-        rowKey={(row) => row.vehicle_id}
-        loading={loading}
-        page={validUntil ? undefined : page}
-        size={validUntil ? undefined : size}
-        total={validUntil ? undefined : total}
-        onPageChange={setPage}
-        emptyTitle="Sin vehículos que coincidan con los filtros"
-        emptyDescription="Limpia los filtros activos o registra una nueva unidad en el inventario."
+      <TabNav
+        activeTab={activeTab}
+        onChange={(id) => setActiveTab(id as 'inventory' | 'documents')}
+        tabs={[
+          { id: 'inventory', label: 'Inventario de flota', count: totals.fleetTotal },
+          { id: 'documents', label: 'Auditoría documental' },
+        ]}
       />
+
+      {activeTab === 'inventory' ? (
+        <>
+          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label="Total flota" value={formatInteger(totals.fleetTotal)} />
+            <StatCard
+              label="Disponibles (activos)"
+              value={formatInteger(totals.active)}
+              helper={totals.onRoute > 0 ? `${totals.onRoute} en ruta actualmente` : undefined}
+              tone="positive"
+            />
+            <StatCard
+              label="En mantenimiento"
+              value={formatInteger(totals.maintenance)}
+              tone={totals.maintenance > 0 ? 'warning' : 'default'}
+            />
+            <StatCard
+              label="Bloqueados o inactivos"
+              value={formatInteger(totals.blocked)}
+              tone={totals.blocked > 0 ? 'danger' : 'default'}
+            />
+          </div>
+
+          <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
+            <div className="vehicles-filter-bar">
+              <Input
+                label="Buscar en la página actual"
+                name="vehicleSearch"
+                placeholder="Placa, marca, modelo o código…"
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+              />
+              <CustomSelect
+                label="Tipo"
+                value={typeFilter}
+                options={VEHICLE_TYPE_FILTER_OPTIONS}
+                onChange={setTypeFilter}
+              />
+              <CustomSelect
+                label="Estado"
+                value={statusFilter}
+                options={VEHICLE_STATUS_FILTER_OPTIONS}
+                onChange={setStatusFilter}
+              />
+              <Input
+                label="Documentos vigentes hasta"
+                name="validUntil"
+                type="date"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+              />
+              <Button
+                variant="secondary"
+                onClick={resetFilters}
+                icon={<FiRotateCcw className="h-3.5 w-3.5" />}
+              >
+                Limpiar
+              </Button>
+            </div>
+          </section>
+
+          {loadError ? (
+            <AlertBanner
+              variant="error"
+              title="No fue posible cargar los vehículos"
+              message={loadError.message}
+              onRetry={loadVehicles}
+              className="mb-4"
+            />
+          ) : null}
+
+          <DataTable
+            columns={columns}
+            rows={vehicles}
+            rowKey={(row) => row.vehicle_id}
+            loading={loading}
+            page={validUntil ? undefined : page}
+            size={validUntil ? undefined : size}
+            total={validUntil ? undefined : total}
+            onPageChange={setPage}
+            emptyTitle="Sin vehículos que coincidan con los filtros"
+            emptyDescription="Limpia los filtros activos o registra una nueva unidad en el inventario."
+          />
+        </>
+      ) : (
+        <div className="space-y-4">
+          <section className="rounded-lg border border-slate-200 bg-white p-4">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-7">
+                <CustomSelect
+                  label="Seleccionar vehículo para auditar y gestionar documentos"
+                  value={selectedAuditVehicle?.vehicle_id ?? ''}
+                  options={
+                    vehicleSelectOptions.length > 0
+                      ? vehicleSelectOptions
+                      : [{ value: '', label: 'Sin vehículos disponibles' }]
+                  }
+                  onChange={setAuditVehicleId}
+                />
+              </div>
+              {selectedAuditVehicle ? (
+                <div className="flex items-center justify-between gap-3 rounded-md border border-slate-100 bg-slate-50 px-3.5 py-2 text-xs md:col-span-5">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-slate-900">
+                      {getVehicleTypeLabel(selectedAuditVehicle.vehicle_type)}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500 tabular-nums">
+                      Odómetro: {formatNumber(selectedAuditVehicle.odometer_km, 'km')}
+                    </p>
+                  </div>
+                  <StatusText status={selectedAuditVehicle.status} />
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          {selectedAuditVehicle ? (
+            <EntityDocumentsPanel
+              ownerType="VEHICLE"
+              ownerId={selectedAuditVehicle.vehicle_id}
+              ownerLabel={`${selectedAuditVehicle.plate} · ${selectedAuditVehicle.brand} ${selectedAuditVehicle.model} (${selectedAuditVehicle.year})`}
+              canEdit={canEdit}
+              onDocumentsChanged={loadVehicles}
+            />
+          ) : (
+            <AlertBanner
+              variant="info"
+              message="Registra un vehículo primero para gestionar su SOAT, tecnomecánica y tarjeta de propiedad."
+            />
+          )}
+        </div>
+      )}
 
       {/* Modal: Registrar vehículo */}
       <Modal

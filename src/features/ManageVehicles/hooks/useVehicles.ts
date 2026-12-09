@@ -41,6 +41,9 @@ export function useVehicles() {
   const canEdit = session?.role === 'FLEET_ADMIN';
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [catalogVehicles, setCatalogVehicles] = useState<Vehicle[]>([]);
+  const [activeTab, setActiveTab] = useState<'inventory' | 'documents'>('inventory');
+  const [auditVehicleId, setAuditVehicleId] = useState('');
   const [summaryCounts, setSummaryCounts] = useState<Record<string, number>>({});
   const [page, setPage] = useState(0);
   const [size] = useState(15);
@@ -104,6 +107,29 @@ export function useVehicles() {
   useEffect(() => {
     loadVehicles();
   }, [loadVehicles]);
+
+  useEffect(() => {
+    let active = true;
+    listVehicles({ page: 0, size: 100 })
+      .then((res) => {
+        if (!active) return;
+        setCatalogVehicles(res.items);
+        if (res.items.length > 0) {
+          setAuditVehicleId((prev) => prev || res.items[0].vehicle_id);
+        }
+      })
+      .catch(() => {
+        // Mantiene los vehículos de la página actual como respaldo
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openVehicleDocuments = (vehicle: Vehicle) => {
+    setAuditVehicleId(vehicle.vehicle_id);
+    setActiveTab('documents');
+  };
 
   const openDetail = async (vehicle: Vehicle) => {
     setDetailVehicle(vehicle);
@@ -241,6 +267,12 @@ export function useVehicles() {
 
   return {
     canEdit,
+    activeTab,
+    setActiveTab,
+    auditVehicleId,
+    setAuditVehicleId,
+    catalogVehicles: catalogVehicles.length > 0 ? catalogVehicles : vehicles,
+    openVehicleDocuments,
     vehicles: filteredVehicles,
     totals,
     page,
