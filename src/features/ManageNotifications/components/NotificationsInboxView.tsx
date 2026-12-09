@@ -8,6 +8,7 @@ import {
 } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { EmptyState } from '../../../shared/components/EmptyState';
 import { Input } from '../../../shared/components/Input';
@@ -17,7 +18,7 @@ import { PageHeader } from '../../../shared/components/PageHeader';
 import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
 import { TextArea } from '../../../shared/components/TextArea';
-import { formatDateTime, formatShortId } from '../../../shared/utils/formatters';
+import { formatDateTime } from '../../../shared/utils/formatters';
 import { useNotifications, type AckFilterTab } from '../hooks/useNotifications';
 import {
   formatDeliveryStatus,
@@ -222,7 +223,7 @@ export function NotificationsInboxView() {
           </div>
         ) : null}
 
-        {loading ? (
+        {loading && notifications.length === 0 ? (
           <div className="p-5">
             <LoadingState rows={6} />
           </div>
@@ -236,7 +237,11 @@ export function NotificationsInboxView() {
           </div>
         ) : (
           <>
-            <div className="notifications-inbox-scroll max-h-[calc(100vh-330px)] min-h-[280px] overflow-y-auto">
+            <div
+              className={`notifications-inbox-scroll max-h-[calc(100vh-330px)] min-h-[280px] overflow-y-auto transition-opacity duration-150 ${
+                loading ? 'pointer-events-none opacity-55' : 'opacity-100'
+              }`}
+            >
               <ul className="divide-y divide-slate-200">
               {notifications.map((item) => {
                 const isPending = (item.acknowledgement_status ?? '').toUpperCase() === 'PENDING';
@@ -464,8 +469,8 @@ export function NotificationsInboxView() {
                   <dt className="text-[11px] uppercase tracking-wider text-slate-400">
                     Referencia asociada
                   </dt>
-                  <dd className="mt-0.5 font-mono text-[11px] text-slate-600 break-all">
-                    {selectedNotification.reference_id}
+                  <dd className="mt-0.5">
+                    <CopyableId value={selectedNotification.reference_id} />
                   </dd>
                 </div>
               ) : null}
@@ -473,8 +478,8 @@ export function NotificationsInboxView() {
                 <dt className="text-[11px] uppercase tracking-wider text-slate-400">
                   Identificador
                 </dt>
-                <dd className="mt-0.5 text-slate-500 tabular-nums">
-                  {formatShortId(selectedNotification.notification_id)}
+                <dd className="mt-0.5">
+                  <CopyableId value={selectedNotification.notification_id} />
                 </dd>
               </div>
             </dl>

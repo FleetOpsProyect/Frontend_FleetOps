@@ -35,6 +35,11 @@ export async function listDrivers(params: {
   };
 }
 
+export async function getDriverDetail(driverId: string): Promise<Driver> {
+  const { data } = await apiClient.get<Driver>(`/drivers/${encodeURIComponent(driverId)}`);
+  return data;
+}
+
 export async function createDriver(payload: {
   full_name: string;
   document_number: string;

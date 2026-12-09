@@ -2,11 +2,13 @@ import { FiEye, FiPlus, FiRefreshCw, FiRotateCcw, FiXCircle } from 'react-icons/
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { Input } from '../../../shared/components/Input';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { RowActionMenu, type RowActionItem } from '../../../shared/components/RowActionMenu';
 import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
 import type { Assignment } from '../../../shared/types/domain';
@@ -111,29 +113,26 @@ export function AssignmentsView() {
       key: 'actions',
       header: 'Acciones',
       align: 'right',
-      render: (row) => (
-        <div className="inline-flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => openDetail(row)}
-            icon={<FiEye className="h-3.5 w-3.5" />}
-          >
-            Ver
-          </Button>
-          {row.status.toUpperCase() === 'PENDIENTE' ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setCancelTarget(row)}
-              className="text-red-700 hover:bg-red-50 hover:text-red-800"
-              icon={<FiXCircle className="h-3.5 w-3.5" />}
-            >
-              Cancelar
-            </Button>
-          ) : null}
-        </div>
-      ),
+      render: (row) => {
+        const actions: RowActionItem[] = [
+          {
+            label: 'Ver detalle',
+            icon: <FiEye className="h-3.5 w-3.5" />,
+            onClick: () => openDetail(row),
+          },
+          ...(row.status.toUpperCase() === 'PENDIENTE'
+            ? [
+                {
+                  label: 'Cancelar asignación',
+                  icon: <FiXCircle className="h-3.5 w-3.5" />,
+                  variant: 'danger' as const,
+                  onClick: () => setCancelTarget(row),
+                },
+              ]
+            : []),
+        ];
+        return <RowActionMenu actions={actions} ariaLabel={`Acciones para asignación ${row.id}`} />;
+      },
     },
   ];
 
@@ -307,6 +306,12 @@ export function AssignmentsView() {
       >
         {detail ? (
           <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <dt className="text-slate-500">Código de asignación</dt>
+              <dd className="mt-1">
+                <CopyableId value={detail.id} />
+              </dd>
+            </div>
             <div>
               <dt className="text-slate-500">Estado</dt>
               <dd className="mt-1">
@@ -317,16 +322,24 @@ export function AssignmentsView() {
               <dt className="text-slate-500">Empleado solicitante</dt>
               <dd className="mt-1 font-medium text-slate-900">{detail.employee_id}</dd>
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <dt className="text-slate-500">Vehículo asignado</dt>
-              <dd className="mt-1 font-medium text-slate-900 tabular-nums break-all">
-                {detail.vehicle_id || 'Por confirmar'}
+              <dd className="mt-1">
+                {detail.vehicle_id ? (
+                  <CopyableId value={detail.vehicle_id} />
+                ) : (
+                  <span className="text-slate-500">Por confirmar</span>
+                )}
               </dd>
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <dt className="text-slate-500">Conductor asignado</dt>
-              <dd className="mt-1 font-medium text-slate-900 tabular-nums break-all">
-                {detail.driver_id || 'Por confirmar'}
+              <dd className="mt-1">
+                {detail.driver_id ? (
+                  <CopyableId value={detail.driver_id} />
+                ) : (
+                  <span className="text-slate-500">Por confirmar</span>
+                )}
               </dd>
             </div>
             <div>

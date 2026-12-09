@@ -147,34 +147,36 @@ export function EmployeePortalView() {
         />
       ) : null}
 
-      <div className="employee-portal-grid">
+      <div className="space-y-6">
         <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="text-sm font-semibold text-slate-900">Solicitar vehículo corporativo</h2>
-          <p className="mt-1 text-xs text-slate-500">
-            El sistema valida disponibilidad de vehículos y conductores con documentos vigentes.
-          </p>
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold text-slate-900">Solicitar vehículo corporativo</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              El sistema valida disponibilidad de vehículos y conductores con documentos vigentes.
+            </p>
+          </div>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
-            <Input
-              label="Identificador de empleado"
-              name="employee_id"
-              value={form.employee_id}
-              onChange={(e) => setForm((prev) => ({ ...prev, employee_id: e.target.value }))}
-              error={formErrors.employee_id}
-              placeholder="Ej. employee1…"
-              required
-            />
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input
+                label="Identificador de empleado"
+                name="employee_id"
+                value={form.employee_id}
+                onChange={(e) => setForm((prev) => ({ ...prev, employee_id: e.target.value }))}
+                error={formErrors.employee_id}
+                placeholder="Ej. employee1…"
+                required
+              />
 
-            <CustomSelect
-              label="Tipo de vehículo"
-              value={form.vehicle_type}
-              options={EMPLOYEE_VEHICLE_TYPES}
-              onChange={(value) => setForm((prev) => ({ ...prev, vehicle_type: value }))}
-              error={formErrors.vehicle_type}
-              required
-            />
+              <CustomSelect
+                label="Tipo de vehículo"
+                value={form.vehicle_type}
+                options={EMPLOYEE_VEHICLE_TYPES}
+                onChange={(value) => setForm((prev) => ({ ...prev, vehicle_type: value }))}
+                error={formErrors.vehicle_type}
+                required
+              />
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Input
                 label="Fecha de inicio"
                 name="start_date"
@@ -184,6 +186,7 @@ export function EmployeePortalView() {
                 error={formErrors.start_date}
                 required
               />
+
               <Input
                 label="Fecha de fin"
                 name="end_date"
@@ -195,16 +198,20 @@ export function EmployeePortalView() {
               />
             </div>
 
-            <Button
-              type="submit"
-              loading={submitting}
-              className="w-full"
-              icon={<FiSend className="h-3.5 w-3.5" />}
-            >
-              {submitting ? 'Enviando solicitud…' : 'Enviar solicitud'}
-            </Button>
+            <div className="flex justify-end border-t border-slate-100 pt-3">
+              <Button
+                type="submit"
+                loading={submitting}
+                className="w-full sm:w-auto"
+                icon={<FiSend className="h-3.5 w-3.5" />}
+              >
+                {submitting ? 'Enviando solicitud…' : 'Enviar solicitud'}
+              </Button>
+            </div>
           </form>
         </section>
+
+        <hr className="border-slate-200/80" />
 
         <section className="space-y-3 min-w-0">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -224,7 +231,7 @@ export function EmployeePortalView() {
             rowKey={(row) => row.id}
             loading={loading}
             emptyTitle="Sin asignaciones registradas"
-            emptyDescription="Crea una solicitud en el formulario lateral para reservar un vehículo corporativo."
+            emptyDescription="Crea una solicitud en el formulario superior para reservar un vehículo corporativo."
           />
         </section>
       </div>

@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { EmptyState } from '../../../shared/components/EmptyState';
@@ -284,13 +285,15 @@ export function TelemetryAuditView() {
           ) : (
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-                <div className="min-w-0">
-                  <h2 className="truncate text-sm font-semibold text-slate-900">
-                    Ruta {formatShortId(selectedRoute.id, 10)}
-                  </h2>
-                  <p className="text-xs text-slate-500 tabular-nums">
-                    Asignación {formatShortId(selectedRoute.asignacion_id, 10)}
-                  </p>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                    <span>Ruta</span>
+                    <CopyableId value={selectedRoute.id} short />
+                  </div>
+                  <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                    <span>Asignación</span>
+                    <CopyableId value={selectedRoute.asignacion_id} short />
+                  </div>
                 </div>
                 <StatusText status={selectedRoute.estado} />
               </div>
@@ -306,16 +309,18 @@ export function TelemetryAuditView() {
               <dl className="grid grid-cols-2 gap-3 text-xs">
                 <div>
                   <dt className="text-slate-500">Vehículo</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                    {formatShortId(selectedRoute.vehiculo_id, 12)}
+                  <dd className="mt-0.5">
+                    <CopyableId value={selectedRoute.vehiculo_id} short />
                   </dd>
                 </div>
                 <div>
                   <dt className="text-slate-500">Conductor</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                    {selectedRoute.conductor_id
-                      ? formatShortId(selectedRoute.conductor_id, 12)
-                      : '—'}
+                  <dd className="mt-0.5">
+                    {selectedRoute.conductor_id ? (
+                      <CopyableId value={selectedRoute.conductor_id} short />
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
                   </dd>
                 </div>
                 <div>

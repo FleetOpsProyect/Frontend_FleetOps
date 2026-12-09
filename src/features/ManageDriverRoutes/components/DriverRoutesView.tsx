@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { EmptyState } from '../../../shared/components/EmptyState';
@@ -288,16 +289,16 @@ export function DriverRoutesView() {
               </div>
 
               <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
-                <div>
+                <div className="sm:col-span-2">
                   <dt className="text-slate-500">Asignación</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                    {activeRoute.asignacion_id}
+                  <dd className="mt-0.5">
+                    <CopyableId value={activeRoute.asignacion_id} />
                   </dd>
                 </div>
-                <div>
+                <div className="sm:col-span-2">
                   <dt className="text-slate-500">Vehículo</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                    {activeRoute.vehiculo_id}
+                  <dd className="mt-0.5">
+                    <CopyableId value={activeRoute.vehiculo_id} />
                   </dd>
                 </div>
                 <div>
@@ -591,16 +592,22 @@ export function DriverRoutesView() {
             </div>
 
             <dl className="grid grid-cols-1 gap-3 rounded-md border border-slate-100 bg-slate-50 p-3.5 text-xs sm:grid-cols-2">
-              <div>
-                <dt className="text-slate-500">Asignación</dt>
-                <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                  {selectedRoute.asignacion_id}
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Código de ruta</dt>
+                <dd className="mt-0.5">
+                  <CopyableId value={selectedRoute.id} />
                 </dd>
               </div>
-              <div>
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Asignación</dt>
+                <dd className="mt-0.5">
+                  <CopyableId value={selectedRoute.asignacion_id} />
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
                 <dt className="text-slate-500">Vehículo</dt>
-                <dd className="mt-0.5 font-medium text-slate-900 tabular-nums break-all">
-                  {selectedRoute.vehiculo_id}
+                <dd className="mt-0.5">
+                  <CopyableId value={selectedRoute.vehiculo_id} />
                 </dd>
               </div>
               <div>

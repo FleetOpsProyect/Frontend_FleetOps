@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
+import { useDebounce } from '../../../shared/hooks/useDebounce';
 import type {
   FleetNotification,
   NormalizedApiError,
   NotificationStatusSummary,
 } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
+import { fetchAllPages } from '../../../shared/utils/pagination';
 import {
   acknowledgeNotification,
   createManualNotification,
@@ -35,6 +37,8 @@ export function useNotifications() {
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const debouncedSearch = useDebounce(searchQuery, 200);
+  const isClientFiltering = debouncedSearch.trim().length > 0 || typeFilter !== 'ALL';
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<NormalizedApiError | null>(null);
@@ -57,13 +61,31 @@ export function useNotifications() {
     setError(null);
     const [statusRes, listRes] = await Promise.allSettled([
       getNotificationsStatus(),
-      listNotifications({
-        severity: severityFilter,
-        acknowledgement_status: ackTab,
-        type: typeFilter,
-        page,
-        size: 25,
-      }),
+      isClientFiltering
+        ? fetchAllPages(
+            (p, s) =>
+              listNotifications({
+                severity: severityFilter,
+                acknowledgement_status: ackTab,
+                type: typeFilter,
+                page: p,
+                size: s,
+              }),
+            { pageSize: 100 },
+          ).then((items) => ({
+            items,
+            page: 0,
+            size: items.length,
+            total: items.length,
+            breakdown: undefined,
+          }))
+        : listNotifications({
+            severity: severityFilter,
+            acknowledgement_status: ackTab,
+            type: typeFilter,
+            page,
+            size: 25,
+          }),
     ]);
 
     if (statusRes.status === 'fulfilled') {
@@ -82,7 +104,7 @@ export function useNotifications() {
       setError(normalizeApiError(listRes.reason));
     }
     setLoading(false);
-  }, [severityFilter, ackTab, typeFilter, page]);
+  }, [severityFilter, ackTab, typeFilter, page, isClientFiltering]);
 
   useEffect(() => {
     loadNotifications();
@@ -101,8 +123,8 @@ export function useNotifications() {
     }
   }, [targetId, notifications, searchParams, setSearchParams]);
 
-  const filteredNotifications = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const filteredMatches = useMemo(() => {
+    const q = debouncedSearch.trim().toLowerCase();
     return notifications.filter((item) => {
       if (typeFilter !== 'ALL' && (item.type ?? '').toUpperCase() !== typeFilter) {
         return false;
@@ -121,7 +143,15 @@ export function useNotifications() {
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [notifications, searchQuery, typeFilter]);
+  }, [notifications, debouncedSearch, typeFilter]);
+
+  const displayedNotifications = useMemo(() => {
+    if (!isClientFiltering) return filteredMatches;
+    const start = page * 25;
+    return filteredMatches.slice(start, start + 25);
+  }, [filteredMatches, isClientFiltering, page]);
+
+  const effectiveTotal = isClientFiltering ? filteredMatches.length : total;
 
   const handleAck = async (notificationId: string) => {
     setAckingId(notificationId);
@@ -184,9 +214,9 @@ export function useNotifications() {
 
   return {
     isAdmin,
-    notifications: filteredNotifications,
+    notifications: displayedNotifications,
     rawCount: notifications.length,
-    total,
+    total: effectiveTotal,
     page,
     setPage,
     statusSummary,
@@ -208,7 +238,10 @@ export function useNotifications() {
       setPage(0);
     },
     searchQuery,
-    setSearchQuery,
+    setSearchQuery: (v: string) => {
+      setSearchQuery(v);
+      setPage(0);
+    },
     loading,
     error,
     loadNotifications,

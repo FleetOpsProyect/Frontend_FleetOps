@@ -1,6 +1,7 @@
 import { FiAlertTriangle, FiRefreshCw, FiSearch } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { EmptyState } from '../../../shared/components/EmptyState';
@@ -203,18 +204,26 @@ export function IncidentsAlertsView() {
             </div>
 
             <dl className="grid grid-cols-1 gap-3 border-t border-slate-200 pt-3 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <dt className="text-[11px] uppercase tracking-wider text-slate-400">
+                  Código del incidente
+                </dt>
+                <dd className="mt-0.5">
+                  <CopyableId value={selectedIncident.incident_id} />
+                </dd>
+              </div>
               <div>
                 <dt className="text-[11px] uppercase tracking-wider text-slate-400">Estado</dt>
                 <dd className="mt-0.5">
                   <StatusText status={selectedIncident.status || 'REPORTADO'} />
                 </dd>
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <dt className="text-[11px] uppercase tracking-wider text-slate-400">
                   Asignación asociada
                 </dt>
-                <dd className="mt-0.5 font-mono text-[11px] text-slate-700 break-all">
-                  {selectedIncident.assignment_id}
+                <dd className="mt-0.5">
+                  <CopyableId value={selectedIncident.assignment_id} />
                 </dd>
               </div>
             </dl>
