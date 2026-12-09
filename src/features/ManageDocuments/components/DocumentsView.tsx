@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import {
+  FiArrowUpRight,
   FiEdit2,
   FiFilePlus,
   FiRefreshCw,
@@ -143,16 +145,31 @@ export function DocumentsView() {
     {
       key: 'owner',
       header: 'Propietario',
-      render: (row) => (
-        <div>
-          <p className="text-xs font-medium text-slate-800">
-            {resolveOwnerDisplay(row.owner_type, row.owner_id)}
-          </p>
-          <p className="text-[11px] text-slate-400">
-            {row.owner_type === 'DRIVER' ? 'Conductor' : 'Vehículo'}
-          </p>
-        </div>
-      ),
+      render: (row) => {
+        const isDriver = row.owner_type === 'DRIVER';
+        const targetUrl = isDriver
+          ? `/conductores?driverId=${encodeURIComponent(row.owner_id)}`
+          : `/vehiculos?vehicleId=${encodeURIComponent(row.owner_id)}`;
+        return (
+          <Link
+            to={targetUrl}
+            onClick={(e) => e.stopPropagation()}
+            title={`Ir a ${isDriver ? 'conductor' : 'vehículo'}`}
+            className="group inline-flex flex-col text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded"
+          >
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-800 transition-colors group-hover:text-[#15803D]">
+              <span>{resolveOwnerDisplay(row.owner_type, row.owner_id)}</span>
+              <FiArrowUpRight
+                className="h-3 w-3 shrink-0 text-slate-400 transition-colors group-hover:text-[#15803D]"
+                aria-hidden="true"
+              />
+            </span>
+            <span className="text-[11px] text-slate-400">
+              {isDriver ? 'Conductor' : 'Vehículo'}
+            </span>
+          </Link>
+        );
+      },
     },
     {
       key: 'entity',
@@ -227,13 +244,29 @@ export function DocumentsView() {
     {
       key: 'owner',
       header: 'Vehículo / Conductor',
-      render: (row) => (
-        <span className="text-sm font-medium text-slate-900">
-          {row.license_plate ||
-            row.full_name ||
-            resolveOwnerDisplay(row.owner_type, row.owner_id)}
-        </span>
-      ),
+      render: (row) => {
+        const isDriver = row.owner_type === 'DRIVER';
+        const targetUrl = isDriver
+          ? `/conductores?driverId=${encodeURIComponent(row.owner_id)}`
+          : `/vehiculos?vehicleId=${encodeURIComponent(row.owner_id)}`;
+        return (
+          <Link
+            to={targetUrl}
+            onClick={(e) => e.stopPropagation()}
+            className="group inline-flex items-center gap-1 text-sm font-medium text-slate-900 transition-colors hover:text-[#15803D]"
+          >
+            <span>
+              {row.license_plate ||
+                row.full_name ||
+                resolveOwnerDisplay(row.owner_type, row.owner_id)}
+            </span>
+            <FiArrowUpRight
+              className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-colors group-hover:text-[#15803D]"
+              aria-hidden="true"
+            />
+          </Link>
+        );
+      },
     },
     {
       key: 'type',

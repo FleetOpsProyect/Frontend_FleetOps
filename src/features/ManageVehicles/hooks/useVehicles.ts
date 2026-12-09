@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import { useDebounce } from '../../../shared/hooks/useDebounce';
@@ -38,6 +39,7 @@ const INITIAL_CREATE_FORM: VehicleCreateForm = {
 export function useVehicles() {
   const { session } = useAuth();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const canEdit = session?.role === 'FLEET_ADMIN';
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -130,6 +132,51 @@ export function useVehicles() {
     setAuditVehicleId(vehicle.vehicle_id);
     setActiveTab('documents');
   };
+
+  // Si llega ?vehicleId=<id> (por ejemplo desde Documentación legal), abre directamente su detalle
+  const targetVehicleId = searchParams.get('vehicleId');
+  useEffect(() => {
+    if (!targetVehicleId) return;
+    let cancelled = false;
+
+    const openFromParam = async () => {
+      const existing =
+        catalogVehicles.find((v) => v.vehicle_id === targetVehicleId) ||
+        vehicles.find((v) => v.vehicle_id === targetVehicleId);
+
+      setDetailHistory([]);
+      setLoadingDetail(true);
+      if (existing) setDetailVehicle(existing);
+
+      try {
+        const [full, history] = await Promise.allSettled([
+          getVehicleDetail(targetVehicleId),
+          getVehicleHistory(targetVehicleId),
+        ]);
+        if (cancelled) return;
+        if (full.status === 'fulfilled') {
+          setDetailVehicle(full.value);
+        } else if (!existing) {
+          toast.warning(
+            'Vehículo no encontrado',
+            `No se encontró el vehículo ${targetVehicleId} en el inventario.`,
+          );
+        }
+        if (history.status === 'fulfilled') setDetailHistory(history.value);
+      } finally {
+        if (!cancelled) setLoadingDetail(false);
+      }
+
+      const next = new URLSearchParams(searchParams);
+      next.delete('vehicleId');
+      setSearchParams(next, { replace: true });
+    };
+
+    openFromParam();
+    return () => {
+      cancelled = true;
+    };
+  }, [targetVehicleId]);
 
   const openDetail = async (vehicle: Vehicle) => {
     setDetailVehicle(vehicle);

@@ -2,6 +2,7 @@ import { FiEye, FiPlus, FiRefreshCw, FiRotateCcw, FiXCircle } from 'react-icons/
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { Input } from '../../../shared/components/Input';
@@ -307,6 +308,12 @@ export function AssignmentsView() {
       >
         {detail ? (
           <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <dt className="text-slate-500">Código de asignación</dt>
+              <dd className="mt-1">
+                <CopyableId value={detail.id} />
+              </dd>
+            </div>
             <div>
               <dt className="text-slate-500">Estado</dt>
               <dd className="mt-1">
@@ -317,16 +324,24 @@ export function AssignmentsView() {
               <dt className="text-slate-500">Empleado solicitante</dt>
               <dd className="mt-1 font-medium text-slate-900">{detail.employee_id}</dd>
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <dt className="text-slate-500">Vehículo asignado</dt>
-              <dd className="mt-1 font-medium text-slate-900 tabular-nums break-all">
-                {detail.vehicle_id || 'Por confirmar'}
+              <dd className="mt-1">
+                {detail.vehicle_id ? (
+                  <CopyableId value={detail.vehicle_id} />
+                ) : (
+                  <span className="text-slate-500">Por confirmar</span>
+                )}
               </dd>
             </div>
-            <div>
+            <div className="sm:col-span-2">
               <dt className="text-slate-500">Conductor asignado</dt>
-              <dd className="mt-1 font-medium text-slate-900 tabular-nums break-all">
-                {detail.driver_id || 'Por confirmar'}
+              <dd className="mt-1">
+                {detail.driver_id ? (
+                  <CopyableId value={detail.driver_id} />
+                ) : (
+                  <span className="text-slate-500">Por confirmar</span>
+                )}
               </dd>
             </div>
             <div>

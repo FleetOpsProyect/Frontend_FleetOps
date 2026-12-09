@@ -10,6 +10,7 @@ import {
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { EntityDocumentsPanel } from '../../../shared/components/EntityDocumentsPanel';
@@ -529,6 +530,12 @@ export function VehiclesView() {
         {detailVehicle ? (
           <div className="space-y-5">
             <dl className="grid grid-cols-1 gap-3 rounded-md border border-slate-100 bg-slate-50 p-4 text-xs sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Código del vehículo</dt>
+                <dd className="mt-1">
+                  <CopyableId value={detailVehicle.vehicle_id} />
+                </dd>
+              </div>
               <div>
                 <dt className="text-slate-500">Marca y modelo</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">

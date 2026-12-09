@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import { listDocuments } from '../../../shared/services/documentsApi';
@@ -6,6 +7,7 @@ import type { Driver, FleetDocument, NormalizedApiError } from '../../../shared/
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import {
   createDriver,
+  getDriverDetail,
   listDrivers,
   releaseDriverMedicalHold,
   updateDriver,
@@ -15,6 +17,7 @@ import { validateDriverForm } from '../utils/driversDocsValidation';
 export function useDriversDocs() {
   const { session } = useAuth();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
   const canEdit = session?.role === 'FLEET_ADMIN';
 
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -88,6 +91,42 @@ export function useDriversDocs() {
     loadDrivers();
     loadDriverLicenses();
   }, [loadDrivers, loadDriverLicenses]);
+
+  // Si llega ?driverId=<id> (por ejemplo desde Documentación legal), abre directamente su panel documental
+  const targetDriverId = searchParams.get('driverId');
+  useEffect(() => {
+    if (!targetDriverId) return;
+    let cancelled = false;
+
+    const openFromParam = async () => {
+      const existing = drivers.find((d) => d.id === targetDriverId);
+      if (existing) {
+        setDocsTarget(existing);
+      } else {
+        try {
+          const fresh = await getDriverDetail(targetDriverId);
+          if (!cancelled) setDocsTarget(fresh);
+        } catch {
+          if (!cancelled) {
+            toast.warning(
+              'Conductor no encontrado',
+              `No se encontró el conductor ${targetDriverId} en el directorio.`,
+            );
+          }
+        }
+      }
+      if (!cancelled) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('driverId');
+        setSearchParams(next, { replace: true });
+      }
+    };
+
+    openFromParam();
+    return () => {
+      cancelled = true;
+    };
+  }, [targetDriverId]);
 
   const openCreateDriver = () => {
     setEditingDriver(null);

@@ -8,6 +8,7 @@ import {
 } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { EntityDocumentsPanel } from '../../../shared/components/EntityDocumentsPanel';
@@ -240,16 +241,22 @@ export function DriversDocsView() {
         }
       >
         {docsTarget ? (
-          <EntityDocumentsPanel
-            ownerType="DRIVER"
-            ownerId={docsTarget.id}
-            ownerLabel={`${docsTarget.full_name} (${docsTarget.document_number})`}
-            canEdit={canEdit}
-            onDocumentsChanged={() => {
-              loadDrivers();
-              loadDriverLicenses();
-            }}
-          />
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-xs">
+              <span className="text-slate-500">Código de conductor</span>
+              <CopyableId value={docsTarget.id} />
+            </div>
+            <EntityDocumentsPanel
+              ownerType="DRIVER"
+              ownerId={docsTarget.id}
+              ownerLabel={`${docsTarget.full_name} (${docsTarget.document_number})`}
+              canEdit={canEdit}
+              onDocumentsChanged={() => {
+                loadDrivers();
+                loadDriverLicenses();
+              }}
+            />
+          </div>
         ) : null}
       </Modal>
 
