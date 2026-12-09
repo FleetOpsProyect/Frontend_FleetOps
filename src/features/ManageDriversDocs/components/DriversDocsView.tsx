@@ -15,6 +15,7 @@ import { EntityDocumentsPanel } from '../../../shared/components/EntityDocuments
 import { Input } from '../../../shared/components/Input';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { RowActionMenu, type RowActionItem } from '../../../shared/components/RowActionMenu';
 import { StatusText } from '../../../shared/components/StatusText';
 import { TextArea } from '../../../shared/components/TextArea';
 import type { Driver } from '../../../shared/types/domain';
@@ -104,38 +105,34 @@ export function DriversDocsView() {
       key: 'actions',
       header: 'Acciones',
       align: 'right',
-      render: (row) => (
-        <div className="inline-flex flex-wrap items-center justify-end gap-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setDocsTarget(row)}
-            icon={<FiFileText className="h-3.5 w-3.5 text-[#15803D]" />}
-          >
-            Licencia
-          </Button>
-          {canEdit ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => openEditDriver(row)}
-              icon={<FiEdit2 className="h-3.5 w-3.5" />}
-            >
-              Editar
-            </Button>
-          ) : null}
-          {canEdit && row.status.toUpperCase() === 'MEDICAL_HOLD_INCIDENT' ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setMedicalTarget(row)}
-              icon={<FiHeart className="h-3.5 w-3.5 text-[#15803D]" />}
-            >
-              Alta médica
-            </Button>
-          ) : null}
-        </div>
-      ),
+      render: (row) => {
+        const actions: RowActionItem[] = [
+          {
+            label: 'Gestionar licencia',
+            icon: <FiFileText className="h-3.5 w-3.5 text-[#1E6F43]" />,
+            onClick: () => setDocsTarget(row),
+          },
+          ...(canEdit
+            ? [
+                {
+                  label: 'Editar datos',
+                  icon: <FiEdit2 className="h-3.5 w-3.5" />,
+                  onClick: () => openEditDriver(row),
+                },
+              ]
+            : []),
+          ...(canEdit && row.status.toUpperCase() === 'MEDICAL_HOLD_INCIDENT'
+            ? [
+                {
+                  label: 'Registrar alta médica',
+                  icon: <FiHeart className="h-3.5 w-3.5 text-[#1E6F43]" />,
+                  onClick: () => setMedicalTarget(row),
+                },
+              ]
+            : []),
+        ];
+        return <RowActionMenu actions={actions} ariaLabel={`Acciones para ${row.full_name}`} />;
+      },
     },
   ];
 

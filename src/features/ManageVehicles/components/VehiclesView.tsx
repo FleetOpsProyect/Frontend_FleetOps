@@ -18,6 +18,7 @@ import { Input } from '../../../shared/components/Input';
 import { LoadingState } from '../../../shared/components/LoadingState';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { RowActionMenu, type RowActionItem } from '../../../shared/components/RowActionMenu';
 import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
 import { TabNav } from '../../../shared/components/TabNav';
@@ -136,48 +137,36 @@ export function VehiclesView() {
       key: 'actions',
       header: 'Acciones',
       align: 'right',
-      render: (row) => (
-        <div className="inline-flex flex-wrap items-center justify-end gap-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => openVehicleDocuments(row)}
-            icon={<FiFileText className="h-3.5 w-3.5 text-[#15803D]" />}
-          >
-            Documentos
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => openDetail(row)}
-            icon={<FiEye className="h-3.5 w-3.5" />}
-          >
-            Detalle
-          </Button>
-          {canEdit ? (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => openEdit(row)}
-                icon={<FiEdit2 className="h-3.5 w-3.5" />}
-              >
-                Editar
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setDeleteTarget(row)}
-                aria-label={`Dar de baja vehículo ${row.plate}`}
-                className="text-red-700 hover:bg-red-50 hover:text-red-800"
-                icon={<FiTrash2 className="h-3.5 w-3.5" />}
-              >
-                Baja
-              </Button>
-            </>
-          ) : null}
-        </div>
-      ),
+      render: (row) => {
+        const actions: RowActionItem[] = [
+          {
+            label: 'Documentos',
+            icon: <FiFileText className="h-3.5 w-3.5 text-[#1E6F43]" />,
+            onClick: () => openVehicleDocuments(row),
+          },
+          {
+            label: 'Ver detalle',
+            icon: <FiEye className="h-3.5 w-3.5" />,
+            onClick: () => openDetail(row),
+          },
+          ...(canEdit
+            ? [
+                {
+                  label: 'Editar',
+                  icon: <FiEdit2 className="h-3.5 w-3.5" />,
+                  onClick: () => openEdit(row),
+                },
+                {
+                  label: 'Dar de baja',
+                  icon: <FiTrash2 className="h-3.5 w-3.5" />,
+                  variant: 'danger' as const,
+                  onClick: () => setDeleteTarget(row),
+                },
+              ]
+            : []),
+        ];
+        return <RowActionMenu actions={actions} ariaLabel={`Acciones para vehículo ${row.plate}`} />;
+      },
     },
   ];
 

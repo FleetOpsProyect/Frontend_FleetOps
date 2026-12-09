@@ -8,6 +8,7 @@ import { DataTable, type TableColumn } from '../../../shared/components/DataTabl
 import { Input } from '../../../shared/components/Input';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { RowActionMenu, type RowActionItem } from '../../../shared/components/RowActionMenu';
 import { StatCard } from '../../../shared/components/StatCard';
 import { StatusText } from '../../../shared/components/StatusText';
 import type { Assignment } from '../../../shared/types/domain';
@@ -112,29 +113,26 @@ export function AssignmentsView() {
       key: 'actions',
       header: 'Acciones',
       align: 'right',
-      render: (row) => (
-        <div className="inline-flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => openDetail(row)}
-            icon={<FiEye className="h-3.5 w-3.5" />}
-          >
-            Ver
-          </Button>
-          {row.status.toUpperCase() === 'PENDIENTE' ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setCancelTarget(row)}
-              className="text-red-700 hover:bg-red-50 hover:text-red-800"
-              icon={<FiXCircle className="h-3.5 w-3.5" />}
-            >
-              Cancelar
-            </Button>
-          ) : null}
-        </div>
-      ),
+      render: (row) => {
+        const actions: RowActionItem[] = [
+          {
+            label: 'Ver detalle',
+            icon: <FiEye className="h-3.5 w-3.5" />,
+            onClick: () => openDetail(row),
+          },
+          ...(row.status.toUpperCase() === 'PENDIENTE'
+            ? [
+                {
+                  label: 'Cancelar asignación',
+                  icon: <FiXCircle className="h-3.5 w-3.5" />,
+                  variant: 'danger' as const,
+                  onClick: () => setCancelTarget(row),
+                },
+              ]
+            : []),
+        ];
+        return <RowActionMenu actions={actions} ariaLabel={`Acciones para asignación ${row.id}`} />;
+      },
     },
   ];
 

@@ -15,6 +15,7 @@ import { DataTable, type TableColumn } from '../../../shared/components/DataTabl
 import { Input } from '../../../shared/components/Input';
 import { Modal } from '../../../shared/components/Modal';
 import { PageHeader } from '../../../shared/components/PageHeader';
+import { RowActionMenu, type RowActionItem } from '../../../shared/components/RowActionMenu';
 import { StatusText } from '../../../shared/components/StatusText';
 import { TabNav } from '../../../shared/components/TabNav';
 import { TextArea } from '../../../shared/components/TextArea';
@@ -207,37 +208,29 @@ export function DocumentsView() {
         if (!canEdit) return <span className="text-xs text-slate-400">—</span>;
         const finalState = ['REPLACED', 'CANCELLED'].includes(row.status.toUpperCase());
         if (finalState) return <span className="text-xs text-slate-400">Histórico</span>;
-        return (
-          <div className="inline-flex flex-wrap items-center justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => openEditDoc(row)}
-              icon={<FiEdit2 className="h-3.5 w-3.5" />}
-            >
-              Editar
-            </Button>
-            {row.document_type !== 'PROPERTY_CARD' ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => openRenewDoc(row)}
-                icon={<FiRepeat className="h-3.5 w-3.5 text-[#15803D]" />}
-              >
-                Renovar
-              </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setCancelDocTarget(row)}
-              className="text-red-700 hover:bg-red-50 hover:text-red-800"
-              icon={<FiXCircle className="h-3.5 w-3.5" />}
-            >
-              Anular
-            </Button>
-          </div>
-        );
+        const actions: RowActionItem[] = [
+          {
+            label: 'Editar',
+            icon: <FiEdit2 className="h-3.5 w-3.5" />,
+            onClick: () => openEditDoc(row),
+          },
+          ...(row.document_type !== 'PROPERTY_CARD'
+            ? [
+                {
+                  label: 'Renovar',
+                  icon: <FiRepeat className="h-3.5 w-3.5 text-[#1E6F43]" />,
+                  onClick: () => openRenewDoc(row),
+                },
+              ]
+            : []),
+          {
+            label: 'Anular',
+            icon: <FiXCircle className="h-3.5 w-3.5" />,
+            variant: 'danger',
+            onClick: () => setCancelDocTarget(row),
+          },
+        ];
+        return <RowActionMenu actions={actions} ariaLabel={`Acciones para ${row.document_number}`} />;
       },
     },
   ];
