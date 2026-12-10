@@ -31,7 +31,7 @@ export function Sidebar({
 
   const content = (
     <div className="flex h-full flex-col justify-between bg-[#0F172A] text-slate-300">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="sidebar-scroll min-h-0 flex-1 overflow-y-auto">
         <div className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
           <div className="flex items-center gap-2.5 min-w-0">
             <FleetOpsLogo className="h-8 w-8 shrink-0" />
