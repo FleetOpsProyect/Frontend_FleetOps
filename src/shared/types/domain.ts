@@ -402,6 +402,16 @@ export interface ExecutiveReport {
   alertas_criticas_pendientes?: number | null;
   alertas_por_severidad?: Record<string, number> | null;
   envios?: Record<string, number> | null;
+  alertas_periodo_por_severidad?: Record<string, number> | null;
+  envios_periodo?: Record<string, number> | null;
+  tiempo_promedio_atencion_minutos?: {
+    general?: number | null;
+    INFO?: number | null;
+    WARNING?: number | null;
+    CRITICAL?: number | null;
+  } | null;
+  rutas_periodo?: { iniciadas?: number; finalizadas?: number; interrumpidas?: number } | null;
+  duracion_promedio_ruta_minutos?: number | null;
   documentos_por_vencer_30d?: { total?: number; VEHICLE?: number; DRIVER?: number } | null;
   documentos_vencidos?: { total?: number; VEHICLE?: number; DRIVER?: number } | null;
 }
