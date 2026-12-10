@@ -176,10 +176,6 @@ export function ExecutiveReportsView() {
                 <span className="text-xl font-semibold tabular-nums text-white">{formatInteger(resolvedAvailable)}</span>{' '}
                 de {formatInteger(resolvedTotalFleet)} vehículos disponibles
               </p>
-              <p className="text-slate-300">
-                Flota operativa:{' '}
-                <span className="font-semibold text-white">{report?.porcentaje_flota_operativa ?? '—'}</span>
-              </p>
               <Button
                 variant="secondary"
                 size="sm"

@@ -23,11 +23,10 @@ export function KpiTile({
   const a = ACCENTS[accent];
   return (
     <div
-      className={`report-tile fleet-card-hover relative overflow-hidden rounded-xl border bg-white px-4 py-4 ${
+      className={`report-tile fleet-card-hover rounded-xl border bg-white px-4 py-4 ${
         highlight ? a.border : 'border-slate-200'
       }`}
     >
-      <span className={`absolute inset-y-0 left-0 w-1 ${a.bar}`} aria-hidden />
       <div className="flex items-start gap-3">
         <span
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${a.soft} ${a.text}`}
