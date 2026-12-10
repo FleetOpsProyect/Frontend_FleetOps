@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import type {
@@ -24,8 +25,27 @@ export type DriverRoutesTab = 'active' | 'assignments' | 'history' | 'profile';
 export function useDriverRoutes() {
   const { session } = useAuth();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<DriverRoutesTab>('active');
+  const initialTab = (() => {
+    const param = searchParams.get('tab');
+    if (param === 'active' || param === 'assignments' || param === 'history' || param === 'profile') {
+      return param;
+    }
+    return 'active';
+  })();
+
+  const [activeTab, setActiveTab] = useState<DriverRoutesTab>(initialTab);
+
+  useEffect(() => {
+    const param = searchParams.get('tab');
+    if (param === 'active' || param === 'assignments' || param === 'history' || param === 'profile') {
+      setActiveTab(param);
+      const next = new URLSearchParams(searchParams);
+      next.delete('tab');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
   const [routes, setRoutes] = useState<RouteRecord[]>([]);
   const [activeRoute, setActiveRoute] = useState<RouteRecord | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);

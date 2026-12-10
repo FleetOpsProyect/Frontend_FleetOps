@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import type { FuelRecord, Incident, RouteRecord } from '../../../shared/types/domain';
@@ -59,6 +60,7 @@ function mergeFuelRecords(incoming: FuelRecord[], existing: FuelRecord[]): FuelR
 export function useDriverFuelIncidents() {
   const { session } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
   const driverKey = session?.driverId || session?.username || 'default';
   const storageKey = getHistoryStorageKey(driverKey);
 
@@ -237,6 +239,7 @@ export function useDriverFuelIncidents() {
           'Incidente grave reportado',
           'Se activó el protocolo automático: interrupción de ruta, bloqueo del vehículo y orden correctiva.',
         );
+        navigate('/conductor/rutas?tab=assignments', { replace: true });
       } else {
         toast.success('Incidente leve registrado', 'Se notificó al área administrativa.');
       }
