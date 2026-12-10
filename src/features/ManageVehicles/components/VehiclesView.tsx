@@ -28,7 +28,6 @@ import {
   formatDateTime,
   formatInteger,
   formatNumber,
-  formatShortId,
   getVehicleTypeLabel,
 } from '../../../shared/utils/formatters';
 import { useVehicles } from '../hooks/useVehicles';
@@ -573,15 +572,13 @@ export function VehiclesView() {
                                 ? 'Documentación vencida'
                                 : block.type || block.reason || 'Bloqueo operativo';
                         return (
-                          <li key={block.block_key ?? idx} className="text-xs">
+                          <li
+                            key={block.block_key ?? idx}
+                            className="flex flex-wrap items-center gap-1.5 text-xs"
+                          >
                             <span className="font-medium text-slate-900">{typeLabel}</span>
                             {block.source_id ? (
-                              <span
-                                className="ml-1.5 font-mono text-[11px] font-normal text-slate-500"
-                                title={block.source_id}
-                              >
-                                ({formatShortId(block.source_id)})
-                              </span>
+                              <CopyableId value={block.source_id} short />
                             ) : null}
                           </li>
                         );
