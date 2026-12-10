@@ -15,32 +15,12 @@ export interface ManagedUserRecord {
   created_at: string;
 }
 
-export const USER_ROLE_OPTIONS: Array<{ value: UserRole; label: string; description: string }> = [
-  {
-    value: 'EMPLOYEE',
-    label: 'Empleado solicitante',
-    description: 'Solo cuenta en Cognito (solicita vehículos)',
-  },
-  {
-    value: 'MANAGEMENT',
-    label: 'Gerencia de operaciones',
-    description: 'Solo cuenta en Cognito (reportes y alertas)',
-  },
-  {
-    value: 'FLEET_ADMIN',
-    label: 'Administrador de flota',
-    description: 'Solo cuenta en Cognito (acceso completo)',
-  },
-  {
-    value: 'MAINTENANCE_TECHNICIAN',
-    label: 'Técnico de mantenimiento',
-    description: 'Se registra en BD de Mantenimiento + Cognito',
-  },
-  {
-    value: 'DRIVER',
-    label: 'Conductor',
-    description: 'Se registra en BD de Conductores + Cognito (custom:driver_id)',
-  },
+export const USER_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
+  { value: 'EMPLOYEE', label: 'Empleado solicitante' },
+  { value: 'MANAGEMENT', label: 'Gerencia de operaciones' },
+  { value: 'FLEET_ADMIN', label: 'Administrador de flota' },
+  { value: 'MAINTENANCE_TECHNICIAN', label: 'Técnico de mantenimiento' },
+  { value: 'DRIVER', label: 'Conductor' },
 ];
 
 export const USER_ROLE_FILTER_OPTIONS = [
