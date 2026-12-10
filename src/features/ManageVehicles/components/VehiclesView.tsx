@@ -28,6 +28,7 @@ import {
   formatDateTime,
   formatInteger,
   formatNumber,
+  formatShortId,
   getVehicleTypeLabel,
 } from '../../../shared/utils/formatters';
 import { useVehicles } from '../hooks/useVehicles';
@@ -556,9 +557,39 @@ export function VehiclesView() {
               <div>
                 <dt className="text-slate-500">Bloqueos activos</dt>
                 <dd className="mt-0.5 font-medium text-slate-900">
-                  {detailVehicle.active_blocks && detailVehicle.active_blocks.length > 0
-                    ? detailVehicle.active_blocks.join(', ')
-                    : 'Ninguno'}
+                  {detailVehicle.active_blocks && detailVehicle.active_blocks.length > 0 ? (
+                    <ul className="space-y-1">
+                      {detailVehicle.active_blocks.map((block, idx) => {
+                        if (typeof block === 'string') {
+                          return <li key={idx}>{block}</li>;
+                        }
+                        const typeKey = (block.type ?? '').toUpperCase();
+                        const typeLabel =
+                          typeKey === 'INCIDENT'
+                            ? 'Incidente grave'
+                            : typeKey === 'MAINTENANCE'
+                              ? 'Mantenimiento'
+                              : typeKey === 'DOCUMENT' || typeKey === 'EXPIRED_DOCUMENT'
+                                ? 'Documentación vencida'
+                                : block.type || block.reason || 'Bloqueo operativo';
+                        return (
+                          <li key={block.block_key ?? idx} className="text-xs">
+                            <span className="font-medium text-slate-900">{typeLabel}</span>
+                            {block.source_id ? (
+                              <span
+                                className="ml-1.5 font-mono text-[11px] font-normal text-slate-500"
+                                title={block.source_id}
+                              >
+                                ({formatShortId(block.source_id)})
+                              </span>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    'Ninguno'
+                  )}
                 </dd>
               </div>
             </dl>

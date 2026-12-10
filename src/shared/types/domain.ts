@@ -51,6 +51,14 @@ export type VehicleStatus =
   | 'INACTIVE_EXPIRED_DOCUMENTS'
   | 'DELETED';
 
+export interface VehicleActiveBlock {
+  block_key?: string;
+  type?: string;
+  source_id?: string;
+  reason?: string;
+  created_at?: string;
+}
+
 export interface Vehicle {
   vehicle_id: string;
   plate: string;
@@ -62,7 +70,7 @@ export interface Vehicle {
   notes?: string | null;
   odometer_km: number;
   status: VehicleStatus | string;
-  active_blocks?: string[];
+  active_blocks?: Array<string | VehicleActiveBlock>;
   active_route_id?: string | null;
   deleted?: boolean;
   created_at?: string;
