@@ -22,6 +22,13 @@ export async function registerFuelRecord(payload: RegisterFuelPayload): Promise<
   return data;
 }
 
+export async function getFuelRecordById(fuelRecordId: string): Promise<FuelRecord> {
+  const { data } = await apiClient.get<FuelRecord>(
+    `/fuel_records/${encodeURIComponent(fuelRecordId)}`,
+  );
+  return data;
+}
+
 export async function registerRouteIncident(payload: RegisterIncidentPayload): Promise<Incident> {
   const { data } = await apiClient.post<Incident>('/incidents', {
     ...payload,

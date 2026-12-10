@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import type { FuelRecord, Incident, RouteRecord } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import { fetchMyRoutes } from '../../ManageDriverRoutes/services/driverRoutesService';
 import {
+  getFuelRecordById,
   registerFuelRecord,
   registerRouteIncident,
 } from '../services/fuelIncidentsService';
@@ -14,8 +16,51 @@ import {
   type IncidentFormState,
 } from '../utils/fuelIncidentsValidation';
 
+const FUEL_HISTORY_PREFIX = 'fleetops_driver_fuel_history_v1:';
+
+function getHistoryStorageKey(driverKey: string): string {
+  return `${FUEL_HISTORY_PREFIX}${driverKey}`;
+}
+
+function readStoredFuelHistory(storageKey: string): FuelRecord[] {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as FuelRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredFuelHistory(storageKey: string, records: FuelRecord[]): void {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(records));
+  } catch {
+    // Silencioso si localStorage está restringido
+  }
+}
+
+function mergeFuelRecords(incoming: FuelRecord[], existing: FuelRecord[]): FuelRecord[] {
+  const byId = new Map<string, FuelRecord>();
+  for (const item of existing) {
+    if (item?.id) byId.set(item.id, item);
+  }
+  for (const item of incoming) {
+    if (item?.id) byId.set(item.id, item);
+  }
+  return Array.from(byId.values()).sort((a, b) => {
+    const ta = new Date(a.recorded_at || 0).getTime();
+    const tb = new Date(b.recorded_at || 0).getTime();
+    return tb - ta;
+  });
+}
+
 export function useDriverFuelIncidents() {
+  const { session } = useAuth();
   const toast = useToast();
+  const driverKey = session?.driverId || session?.username || 'default';
+  const storageKey = getHistoryStorageKey(driverKey);
 
   const [activeRoute, setActiveRoute] = useState<RouteRecord | null>(null);
   const [loadingContext, setLoadingContext] = useState(true);
@@ -29,7 +74,14 @@ export function useDriverFuelIncidents() {
   });
   const [fuelErrors, setFuelErrors] = useState<Record<string, string>>({});
   const [submittingFuel, setSubmittingFuel] = useState(false);
-  const [lastFuelResult, setLastFuelResult] = useState<FuelRecord | null>(null);
+
+  const [fuelHistory, setFuelHistory] = useState<FuelRecord[]>(() =>
+    readStoredFuelHistory(storageKey),
+  );
+  const [syncingHistory, setSyncingHistory] = useState(false);
+  const [fuelLookupId, setFuelLookupId] = useState('');
+  const [lookingUpFuel, setLookingUpFuel] = useState(false);
+  const [selectedFuel, setSelectedFuel] = useState<FuelRecord | null>(null);
 
   const [incidentForm, setIncidentForm] = useState<IncidentFormState>({
     assignment_id: '',
@@ -40,6 +92,33 @@ export function useDriverFuelIncidents() {
   const [submittingIncident, setSubmittingIncident] = useState(false);
   const [confirmSevereOpen, setConfirmSevereOpen] = useState(false);
   const [lastIncidentResult, setLastIncidentResult] = useState<Incident | null>(null);
+
+  // Sincroniza los tanqueos guardados del conductor con GET /fuel_records/{id} (permitido para DRIVER)
+  const syncFuelHistory = useCallback(async () => {
+    const stored = readStoredFuelHistory(storageKey);
+    setFuelHistory(stored);
+    if (stored.length === 0) return;
+
+    setSyncingHistory(true);
+    try {
+      const settled = await Promise.allSettled(
+        stored.slice(0, 30).map((item) => getFuelRecordById(item.id)),
+      );
+      const refreshed: FuelRecord[] = [];
+      for (const res of settled) {
+        if (res.status === 'fulfilled' && res.value?.id) {
+          refreshed.push(res.value);
+        }
+      }
+      if (refreshed.length > 0) {
+        const merged = mergeFuelRecords(refreshed, stored);
+        setFuelHistory(merged);
+        writeStoredFuelHistory(storageKey, merged);
+      }
+    } finally {
+      setSyncingHistory(false);
+    }
+  }, [storageKey]);
 
   const loadActiveRoute = useCallback(async () => {
     setLoadingContext(true);
@@ -64,7 +143,8 @@ export function useDriverFuelIncidents() {
 
   useEffect(() => {
     loadActiveRoute();
-  }, [loadActiveRoute]);
+    syncFuelHistory();
+  }, [loadActiveRoute, syncFuelHistory]);
 
   const handleFuelSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -81,13 +161,20 @@ export function useDriverFuelIncidents() {
         odometer_km: Number(fuelForm.odometer_km),
         full_tank: fuelForm.full_tank,
       });
-      setLastFuelResult(created);
+
+      setFuelHistory((prev) => {
+        const next = mergeFuelRecords([created], prev);
+        writeStoredFuelHistory(storageKey, next);
+        return next;
+      });
+
       setFuelForm((prev) => ({
         ...prev,
         gallons_purchased: '',
         total_cost: '',
         odometer_km: '',
       }));
+
       if (created.anomalous_consumption) {
         toast.warning(
           'Tanqueo registrado con consumo anómalo',
@@ -107,6 +194,29 @@ export function useDriverFuelIncidents() {
       toast.error('No se pudo registrar el tanqueo', normalized.message);
     } finally {
       setSubmittingFuel(false);
+    }
+  };
+
+  const handleLookupFuelById = async (event: FormEvent) => {
+    event.preventDefault();
+    const cleanId = fuelLookupId.trim();
+    if (!cleanId) return;
+
+    setLookingUpFuel(true);
+    try {
+      const record = await getFuelRecordById(cleanId);
+      setFuelHistory((prev) => {
+        const next = mergeFuelRecords([record], prev);
+        writeStoredFuelHistory(storageKey, next);
+        return next;
+      });
+      setSelectedFuel(record);
+      setFuelLookupId('');
+      toast.success('Recarga encontrada', 'Se agregó a tu historial persistente.');
+    } catch (err) {
+      toast.error('No se encontró la recarga', normalizeApiError(err).message);
+    } finally {
+      setLookingUpFuel(false);
     }
   };
 
@@ -159,7 +269,15 @@ export function useDriverFuelIncidents() {
     setFuelForm,
     fuelErrors,
     submittingFuel,
-    lastFuelResult,
+    fuelHistory,
+    syncingHistory,
+    syncFuelHistory,
+    fuelLookupId,
+    setFuelLookupId,
+    lookingUpFuel,
+    handleLookupFuelById,
+    selectedFuel,
+    setSelectedFuel,
     incidentForm,
     setIncidentForm,
     incidentErrors,
