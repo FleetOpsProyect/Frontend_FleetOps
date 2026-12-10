@@ -1,3 +1,4 @@
+import { useState, type ReactNode } from 'react';
 import {
   FiActivity,
   FiAlertOctagon,
@@ -8,14 +9,13 @@ import {
   FiClock,
   FiDroplet,
   FiFileText,
+  FiGrid,
   FiMap,
   FiNavigation,
   FiRefreshCw,
   FiSend,
   FiTool,
   FiTruck,
-  FiWifi,
-  FiWifiOff,
 } from 'react-icons/fi';
 import {
   Bar,
@@ -65,8 +65,6 @@ import {
 } from './ReportWidgets';
 import '../styles/executiveReports.css';
 
-const TOTAL_FUENTES = 8;
-
 const TOOLTIP_STYLE = {
   borderRadius: 8,
   border: '1px solid #E2E8F0',
@@ -74,7 +72,31 @@ const TOOLTIP_STYLE = {
   boxShadow: '0 8px 24px rgba(15, 23, 42, 0.08)',
 };
 
+type Seccion =
+  | 'todos'
+  | 'flota'
+  | 'mantenimiento'
+  | 'combustible'
+  | 'telemetria'
+  | 'incidentes'
+  | 'alertas'
+  | 'documentos';
+
+const SECCIONES: Array<{ id: Seccion; label: string; icon: ReactNode }> = [
+  { id: 'todos', label: 'Resumen general', icon: <FiGrid className="h-3.5 w-3.5" /> },
+  { id: 'flota', label: 'Flota', icon: <FiTruck className="h-3.5 w-3.5" /> },
+  { id: 'mantenimiento', label: 'Mantenimiento', icon: <FiTool className="h-3.5 w-3.5" /> },
+  { id: 'combustible', label: 'Combustible', icon: <FiDroplet className="h-3.5 w-3.5" /> },
+  { id: 'telemetria', label: 'Telemetría y rutas', icon: <FiMap className="h-3.5 w-3.5" /> },
+  { id: 'incidentes', label: 'Incidentes', icon: <FiAlertTriangle className="h-3.5 w-3.5" /> },
+  { id: 'alertas', label: 'Alertas', icon: <FiBell className="h-3.5 w-3.5" /> },
+  { id: 'documentos', label: 'Documentos', icon: <FiFileText className="h-3.5 w-3.5" /> },
+];
+
 export function ExecutiveReportsView() {
+  const [seccion, setSeccion] = useState<Seccion>('todos');
+  const ver = (id: Seccion) => seccion === 'todos' || seccion === id;
+
   const {
     rango,
     setRango,
@@ -95,7 +117,6 @@ export function ExecutiveReportsView() {
   } = useExecutiveReports();
 
   const unavailableSources = report?.fuentes_no_disponibles ?? [];
-  const onlineSources = report ? TOTAL_FUENTES - unavailableSources.length : null;
   const periodo = report?.periodo;
   const periodoLabel = periodo?.rango
     ? `${RANGE_LABELS[periodo.rango] ?? periodo.rango}${
@@ -149,16 +170,6 @@ export function ExecutiveReportsView() {
               {report?.fecha_generacion ? (
                 <span className="report-chip">
                   <FiClock className="h-3.5 w-3.5" /> Generado {formatDateTime(report.fecha_generacion)}
-                </span>
-              ) : null}
-              {onlineSources != null ? (
-                <span className={`report-chip ${unavailableSources.length > 0 ? 'report-chip-warn' : 'report-chip-ok'}`}>
-                  {unavailableSources.length > 0 ? (
-                    <FiWifiOff className="h-3.5 w-3.5" />
-                  ) : (
-                    <FiWifi className="h-3.5 w-3.5" />
-                  )}
-                  {onlineSources}/{TOTAL_FUENTES} fuentes en línea
                 </span>
               ) : null}
               {periodo?.cubierto_por_eventos ? (
@@ -223,6 +234,30 @@ export function ExecutiveReportsView() {
         </div>
       </section>
 
+      {/* Selector de reporte específico */}
+      <nav
+        className="flex gap-1.5 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5"
+        aria-label="Tipo de reporte"
+      >
+        {SECCIONES.map((s) => {
+          const activa = seccion === s.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setSeccion(s.id)}
+              aria-pressed={activa}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
+                activa ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              {s.icon}
+              {s.label}
+            </button>
+          );
+        })}
+      </nav>
+
       {error ? (
         <AlertBanner
           variant="error"
@@ -247,6 +282,7 @@ export function ExecutiveReportsView() {
       ) : (
         <>
           {/* KPIs principales */}
+          {seccion === 'todos' ? (
           <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <KpiTile
               icon={<FiCheckCircle className="h-4.5 w-4.5" />}
@@ -282,8 +318,10 @@ export function ExecutiveReportsView() {
               highlight={(report?.alertas_criticas_pendientes ?? 0) > 0}
             />
           </section>
+          ) : null}
 
           {/* Flota */}
+          {ver('flota') ? (
           <section className="reports-analytics-grid">
             <SectionCard
               icon={<FiTruck className="h-4 w-4" />}
@@ -352,8 +390,10 @@ export function ExecutiveReportsView() {
               />
             </SectionCard>
           </section>
+          ) : null}
 
           {/* Mantenimiento */}
+          {ver('mantenimiento') ? (
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <SectionCard
               icon={<FiTool className="h-4 w-4" />}
@@ -414,8 +454,10 @@ export function ExecutiveReportsView() {
               />
             </SectionCard>
           </section>
+          ) : null}
 
           {/* Combustible */}
+          {ver('combustible') ? (
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <SectionCard
               icon={<FiDroplet className="h-4 w-4" />}
@@ -470,13 +512,16 @@ export function ExecutiveReportsView() {
               />
             </SectionCard>
           </section>
+          ) : null}
 
           {/* Rutas e incidentes */}
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {ver('telemetria') || ver('incidentes') ? (
+          <section className={`grid grid-cols-1 gap-4 ${seccion === 'todos' ? 'lg:grid-cols-2' : ''}`}>
+            {ver('telemetria') ? (
             <SectionCard
               icon={<FiMap className="h-4 w-4" />}
-              title="Rutas y asignaciones"
-              subtitle="Actividad en carretera y asignaciones por atender."
+              title="Telemetría y rutas"
+              subtitle="Recorridos reportados por Telemetría, rutas del periodo y asignaciones por atender."
               accent="blue"
             >
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -504,8 +549,36 @@ export function ExecutiveReportsView() {
                   { label: 'Interrumpidas', value: rutas?.interrumpidas ?? 0, color: '#EF4444' },
                 ]}
               />
+              {seccion === 'telemetria' ? (
+                <div className="mt-5 h-56">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={[
+                        { name: 'Iniciadas', valor: rutas?.iniciadas ?? 0, color: '#3B82F6' },
+                        { name: 'Finalizadas', valor: rutas?.finalizadas ?? 0, color: '#22C55E' },
+                        { name: 'Interrumpidas', valor: rutas?.interrumpidas ?? 0, color: '#EF4444' },
+                        { name: 'En curso ahora', valor: report?.rutas_en_curso ?? 0, color: '#06B6D4' },
+                        { name: 'Asig. pendientes', valor: report?.asignaciones_pendientes ?? 0, color: '#F59E0B' },
+                      ]}
+                      margin={{ top: 8, right: 8, left: -18, bottom: 0 }}
+                    >
+                      <CartesianGrid stroke="#EEF2F7" strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} allowDecimals={false} axisLine={false} tickLine={false} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: '#F1F5F9' }} />
+                      <Bar dataKey="valor" name="Rutas" radius={[6, 6, 0, 0]} maxBarSize={48}>
+                        {['#3B82F6', '#22C55E', '#EF4444', '#06B6D4', '#F59E0B'].map((c) => (
+                          <Cell key={c} fill={c} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              ) : null}
             </SectionCard>
+            ) : null}
 
+            {ver('incidentes') ? (
             <SectionCard
               icon={<FiAlertTriangle className="h-4 w-4" />}
               title="Incidentes"
@@ -537,9 +610,12 @@ export function ExecutiveReportsView() {
                 />
               </div>
             </SectionCard>
+            ) : null}
           </section>
+          ) : null}
 
           {/* Alertas y notificaciones */}
+          {ver('alertas') ? (
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <SectionCard
               icon={<FiBell className="h-4 w-4" />}
@@ -590,8 +666,10 @@ export function ExecutiveReportsView() {
               </div>
             </SectionCard>
           </section>
+          ) : null}
 
           {/* Cumplimiento documental */}
+          {ver('documentos') ? (
           <SectionCard
             icon={<FiFileText className="h-4 w-4" />}
             title="Cumplimiento documental"
@@ -624,6 +702,7 @@ export function ExecutiveReportsView() {
               ))}
             </div>
           </SectionCard>
+          ) : null}
         </>
       )}
     </div>
