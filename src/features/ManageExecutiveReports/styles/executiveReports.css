@@ -1,11 +1,109 @@
 .reports-analytics-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 @media (min-width: 1024px) {
   .reports-analytics-grid {
     grid-template-columns: 1.25fr 1fr;
+  }
+}
+
+/* Encabezado oscuro con el tono del menú lateral y un brillo verde suave */
+.report-hero {
+  background: linear-gradient(135deg, #0f172a 0%, #13233f 55%, #0f2e2a 100%);
+  box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.55);
+}
+
+.report-hero-glow {
+  position: absolute;
+  inset: -40% -10% auto auto;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.28) 0%, rgba(34, 197, 94, 0) 65%);
+  pointer-events: none;
+}
+
+.report-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.25rem 0.625rem;
+  color: #e2e8f0;
+}
+
+.report-chip-ok {
+  border-color: rgba(74, 222, 128, 0.35);
+  background: rgba(34, 197, 94, 0.12);
+  color: #bbf7d0;
+}
+
+.report-chip-warn {
+  border-color: rgba(251, 191, 36, 0.4);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fde68a;
+}
+
+/* Aparición escalonada de secciones y animación de barras e indicador */
+.report-page > * {
+  animation: reportRise 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.report-page > *:nth-child(2) { animation-delay: 40ms; }
+.report-page > *:nth-child(3) { animation-delay: 80ms; }
+.report-page > *:nth-child(4) { animation-delay: 120ms; }
+.report-page > *:nth-child(5) { animation-delay: 160ms; }
+.report-page > *:nth-child(6) { animation-delay: 200ms; }
+.report-page > *:nth-child(n + 7) { animation-delay: 240ms; }
+
+.report-progress {
+  animation: reportGrow 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: left center;
+}
+
+.report-gauge {
+  transition: stroke-dashoffset 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.report-tile,
+.report-section {
+  transition: box-shadow 180ms ease, transform 180ms ease;
+}
+
+.report-section:hover {
+  box-shadow: 0 10px 28px -18px rgba(15, 23, 42, 0.25);
+}
+
+@keyframes reportRise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reportGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-page > *,
+  .report-progress {
+    animation: none;
+  }
+  .report-gauge {
+    transition: none;
   }
 }
