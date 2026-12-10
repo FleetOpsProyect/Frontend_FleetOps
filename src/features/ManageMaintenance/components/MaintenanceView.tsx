@@ -12,6 +12,7 @@ import {
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
 import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
+import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { EmptyState } from '../../../shared/components/EmptyState';
@@ -213,8 +214,8 @@ export function MaintenanceView() {
     },
     {
       key: 'id',
-      header: 'Identificador (custom:technician_id)',
-      render: (row) => <span className="text-xs text-slate-600 tabular-nums">{row.id}</span>,
+      header: 'ID',
+      render: (row) => <CopyableId value={row.id} />,
     },
     {
       key: 'phone',
@@ -674,11 +675,7 @@ export function MaintenanceView() {
 
       {activeTab === 'technicians' && isAdmin ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">
-              Para que el técnico vea sus órdenes, su usuario de Cognito debe tener el atributo
-              custom:technician_id con el identificador de esta tabla.
-            </p>
+          <div className="flex justify-end">
             <Button
               size="sm"
               onClick={() => m.setTechModalOpen(true)}
@@ -912,10 +909,53 @@ export function MaintenanceView() {
           <Input
             label="Teléfono (opcional)"
             name="techPhone"
+            placeholder="Ej. +573001234567…"
             value={m.techForm.phone_number}
             onChange={(e) => m.setTechForm((p) => ({ ...p, phone_number: e.target.value }))}
           />
+          <Input
+            label="Nombre de usuario (opcional)"
+            name="techUsername"
+            placeholder="Si lo dejas vacío se genera automáticamente…"
+            value={m.techForm.username}
+            onChange={(e) => m.setTechForm((p) => ({ ...p, username: e.target.value }))}
+          />
         </form>
+      </Modal>
+
+      {/* Modal: technician credentials created */}
+      <Modal
+        open={Boolean(m.createdTechCredentials)}
+        onClose={() => m.setCreatedTechCredentials(null)}
+        title="Acceso creado para el técnico"
+        subtitle="La contraseña ya fue copiada al portapapeles."
+        size="sm"
+        footer={<Button onClick={() => m.setCreatedTechCredentials(null)}>Cerrar</Button>}
+      >
+        {m.createdTechCredentials ? (
+          <dl className="space-y-3 text-xs">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+              <dt className="text-slate-500">Usuario</dt>
+              <dd className="mt-1">
+                <CopyableId value={m.createdTechCredentials.username} labelPrefix="Usuario" />
+              </dd>
+            </div>
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+              <dt className="text-slate-500">Contraseña</dt>
+              <dd className="mt-1">
+                <CopyableId value={m.createdTechCredentials.password} labelPrefix="Contraseña" />
+              </dd>
+            </div>
+            {m.createdTechCredentials.entity_id ? (
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <dt className="text-slate-500">ID</dt>
+                <dd className="mt-1">
+                  <CopyableId value={m.createdTechCredentials.entity_id} />
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
       </Modal>
 
       <ConfirmDialog

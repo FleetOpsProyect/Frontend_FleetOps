@@ -9,10 +9,36 @@ export interface ManagedUserRecord {
   document_number?: string;
   role: UserRole;
   username: string;
-  password: string;
+  password?: string | null;
   entity_id?: string | null;
   persisted_in_db: boolean;
+  enabled?: boolean;
+  status?: string;
   created_at: string;
+}
+
+const PASSWORD_CACHE_KEY = 'fleetops_cognito_passwords_v1';
+
+export function readPasswordLocalCache(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(PASSWORD_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function savePasswordToLocalCache(username: string, password: string): void {
+  if (!username || !password) return;
+  try {
+    const current = readPasswordLocalCache();
+    current[username] = password;
+    localStorage.setItem(PASSWORD_CACHE_KEY, JSON.stringify(current));
+  } catch {
+    // Silencioso si localStorage está restringido
+  }
 }
 
 export const USER_ROLE_OPTIONS: Array<{ value: UserRole; label: string }> = [
@@ -47,11 +73,11 @@ export function validateCreateUserForm(form: {
   if (!isValidEmail(form.email)) {
     errors.email = 'Ingresa un correo electrónico válido.';
   }
+  if (form.role === 'DRIVER' && !isValidDriverDocNumber(form.document_number)) {
+    errors.document_number = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+  }
   if (form.username.trim() && form.username.trim().length < 3) {
     errors.username = 'El usuario debe tener al menos 3 caracteres.';
-  }
-  if (form.role === 'DRIVER' && !isValidDriverDocNumber(form.document_number)) {
-    errors.document_number = 'La cédula del conductor debe tener entre 6 y 10 dígitos.';
   }
   return errors;
 }

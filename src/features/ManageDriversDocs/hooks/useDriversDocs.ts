@@ -7,6 +7,7 @@ import { listDocuments } from '../../../shared/services/documentsApi';
 import type { Driver, FleetDocument, NormalizedApiError } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import { fetchAllPages } from '../../../shared/utils/pagination';
+import { savePasswordToLocalCache } from '../../ManageUsers/utils/usersUtils';
 import {
   createDriver,
   getDriverDetail,
@@ -201,6 +202,7 @@ export function useDriversDocs() {
             document_number: created.document_number,
             full_name: created.full_name,
           });
+          savePasswordToLocalCache(creds.username, creds.password);
           setCreatedCredentials(creds);
           if (navigator.clipboard && window.isSecureContext) {
             await navigator.clipboard.writeText(creds.password).catch(() => {});

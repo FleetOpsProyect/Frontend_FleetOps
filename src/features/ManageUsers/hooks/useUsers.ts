@@ -1,33 +1,22 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useAuth } from '../../../shared/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import { authenticateWithCognito } from '../../../shared/services/cognitoService';
-import type { UserRole } from '../../../shared/types/domain';
+import type { NormalizedApiError, UserRole } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import { createDriver } from '../../ManageDriversDocs/services/driversDocsService';
-import { createTechnicianRecord, provisionCognitoUser } from '../services/usersService';
-import { validateCreateUserForm, type ManagedUserRecord } from '../utils/usersUtils';
-
-const MANAGED_USERS_STORAGE_KEY = 'fleetops_managed_users_v1';
-
-function readStoredUsers(): ManagedUserRecord[] {
-  try {
-    const raw = localStorage.getItem(MANAGED_USERS_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ManagedUserRecord[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeStoredUsers(records: ManagedUserRecord[]): void {
-  try {
-    localStorage.setItem(MANAGED_USERS_STORAGE_KEY, JSON.stringify(records));
-  } catch {
-    // Silencioso si localStorage está restringido
-  }
-}
+import {
+  createTechnicianRecord,
+  listCognitoUsers,
+  provisionCognitoUser,
+  resetCognitoUserPassword,
+} from '../services/usersService';
+import {
+  readPasswordLocalCache,
+  savePasswordToLocalCache,
+  validateCreateUserForm,
+  type ManagedUserRecord,
+} from '../utils/usersUtils';
 
 const INITIAL_FORM = {
   role: 'EMPLOYEE' as UserRole,
@@ -42,7 +31,9 @@ export function useUsers() {
   const { session } = useAuth();
   const toast = useToast();
 
-  const [users, setUsers] = useState<ManagedUserRecord[]>(() => readStoredUsers());
+  const [users, setUsers] = useState<ManagedUserRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<NormalizedApiError | null>(null);
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [search, setSearch] = useState('');
 
@@ -52,12 +43,44 @@ export function useUsers() {
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
 
-  // Modal de verificación de contraseña admin para ver credenciales
+  // Modal de verificación de contraseña admin para ver/restablecer credenciales
   const [revealTarget, setRevealTarget] = useState<ManagedUserRecord | null>(null);
   const [adminPassword, setAdminPassword] = useState('');
   const [verifyingAdmin, setVerifyingAdmin] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [unlockedUser, setUnlockedUser] = useState<ManagedUserRecord | null>(null);
+  const [resettingPassword, setResettingPassword] = useState(false);
+
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await listCognitoUsers();
+      const cachedPasswords = readPasswordLocalCache();
+      const merged: ManagedUserRecord[] = res.items.map((item) => ({
+        id: item.id,
+        username: item.username,
+        full_name: item.full_name,
+        email: item.email,
+        role: item.role,
+        entity_id: item.entity_id ?? null,
+        persisted_in_db: item.persisted_in_db,
+        enabled: item.enabled,
+        status: item.status,
+        created_at: item.created_at,
+        password: cachedPasswords[item.username] ?? null,
+      }));
+      setUsers(merged);
+    } catch (err) {
+      setError(normalizeApiError(err));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
 
   const openCreate = () => {
     setForm(INITIAL_FORM);
@@ -108,8 +131,10 @@ export function useUsers() {
           entity_id: entityId || undefined,
         });
 
+        savePasswordToLocalCache(provisioned.username, provisioned.password);
+
         const record: ManagedUserRecord = {
-          id: entityId || `${provisioned.username}-${Date.now()}`,
+          id: provisioned.username,
           full_name: form.full_name.trim(),
           email: form.email.trim(),
           phone: form.phone.trim() || undefined,
@@ -119,14 +144,12 @@ export function useUsers() {
           password: provisioned.password,
           entity_id: entityId,
           persisted_in_db: persistedInDb,
+          enabled: true,
+          status: 'CONFIRMED',
           created_at: new Date().toISOString(),
         };
 
-        setUsers((prev) => {
-          const next = [record, ...prev];
-          writeStoredUsers(next);
-          return next;
-        });
+        setUsers((prev) => [record, ...prev.filter((u) => u.username !== record.username)]);
 
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(provisioned.password).catch(() => {});
@@ -138,11 +161,12 @@ export function useUsers() {
           'Usuario creado correctamente',
           `Usuario: ${provisioned.username}. Contraseña copiada al portapapeles.`,
         );
+        void loadUsers();
       } catch (cognitoErr) {
         toast.error(
           persistedInDb
-            ? 'Registro guardado en BD, pero falló Cognito'
-            : 'No se pudo crear el usuario en Cognito',
+            ? 'Registro guardado en BD, pero falló la creación de acceso'
+            : 'No se pudo crear el usuario',
           normalizeApiError(cognitoErr).message,
         );
         if (persistedInDb) {
@@ -184,7 +208,8 @@ export function useUsers() {
     setVerifyError(null);
     try {
       await authenticateWithCognito(session.username, adminPassword);
-      setUnlockedUser(revealTarget);
+      const cached = readPasswordLocalCache()[revealTarget.username] ?? revealTarget.password ?? null;
+      setUnlockedUser({ ...revealTarget, password: cached });
       setAdminPassword('');
     } catch {
       setVerifyError('Contraseña de administrador incorrecta.');
@@ -193,23 +218,51 @@ export function useUsers() {
     }
   };
 
+  const handleResetUserPassword = async () => {
+    if (!unlockedUser) return;
+    setResettingPassword(true);
+    try {
+      const res = await resetCognitoUserPassword(unlockedUser.username);
+      savePasswordToLocalCache(res.username, res.password);
+      const updated: ManagedUserRecord = { ...unlockedUser, password: res.password };
+      setUnlockedUser(updated);
+      setUsers((prev) =>
+        prev.map((u) => (u.username === res.username ? { ...u, password: res.password } : u)),
+      );
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(res.password).catch(() => {});
+      }
+      toast.success(
+        'Contraseña restablecida',
+        `Nueva contraseña para ${res.username} copiada al portapapeles.`,
+      );
+    } catch (err) {
+      toast.error('No se pudo restablecer la contraseña', normalizeApiError(err).message);
+    } finally {
+      setResettingPassword(false);
+    }
+  };
+
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
       if (roleFilter !== 'ALL' && u.role !== roleFilter) return false;
       if (!q) return true;
-      const hay = [u.full_name, u.username, u.email, u.document_number, u.entity_id]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-      return hay.includes(q);
+      return (
+        u.full_name.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.username.toLowerCase().includes(q) ||
+        (u.entity_id ?? '').toLowerCase().includes(q)
+      );
     });
   }, [users, roleFilter, search]);
 
   return {
     adminUsername: session?.username ?? 'admin',
     users: filteredUsers,
-    totalCount: users.length,
+    loading,
+    error,
+    loadUsers,
     roleFilter,
     setRoleFilter,
     search,
@@ -228,8 +281,10 @@ export function useUsers() {
     setAdminPassword,
     verifyingAdmin,
     verifyError,
+    resettingPassword,
     openRevealModal,
     closeRevealModal,
     handleVerifyAdminPassword,
+    handleResetUserPassword,
   };
 }

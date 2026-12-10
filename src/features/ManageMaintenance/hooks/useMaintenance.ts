@@ -12,6 +12,11 @@ import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import { fetchAllPages } from '../../../shared/utils/pagination';
 import { getVehicleDetail, listVehicles } from '../../ManageVehicles/services/vehiclesService';
 import {
+  provisionCognitoUser,
+  type ProvisionedUserResponse,
+} from '../../ManageUsers/services/usersService';
+import { savePasswordToLocalCache } from '../../ManageUsers/utils/usersUtils';
+import {
   addMaintenanceLog,
   assignOrderTechnician,
   createMaintenanceRule,
@@ -117,9 +122,16 @@ export function useMaintenance() {
   const [loadingTechs, setLoadingTechs] = useState(false);
   const [techsError, setTechsError] = useState<NormalizedApiError | null>(null);
   const [techModalOpen, setTechModalOpen] = useState(false);
-  const [techForm, setTechForm] = useState({ name: '', email: '', phone_number: '' });
+  const [techForm, setTechForm] = useState({
+    name: '',
+    email: '',
+    phone_number: '',
+    username: '',
+  });
   const [techErrors, setTechErrors] = useState<Record<string, string>>({});
   const [savingTech, setSavingTech] = useState(false);
+  const [createdTechCredentials, setCreatedTechCredentials] =
+    useState<ProvisionedUserResponse | null>(null);
   const [assignTechId, setAssignTechId] = useState('');
   const [assigningTech, setAssigningTech] = useState(false);
 
@@ -507,13 +519,33 @@ export function useMaintenance() {
         email: techForm.email.trim(),
         phone_number: techForm.phone_number.trim() || undefined,
       });
-      toast.success(
-        'Técnico registrado',
-        `Comparte este id con el administrador de Cognito (custom:technician_id): ${created.id}`,
-      );
       setTechModalOpen(false);
-      setTechForm({ name: '', email: '', phone_number: '' });
+      setTechForm({ name: '', email: '', phone_number: '', username: '' });
       await loadTechnicians();
+
+      try {
+        const creds = await provisionCognitoUser({
+          role: 'MAINTENANCE_TECHNICIAN',
+          username: techForm.username.trim() || undefined,
+          full_name: created.name,
+          email: created.email,
+          entity_id: created.id,
+        });
+        savePasswordToLocalCache(creds.username, creds.password);
+        setCreatedTechCredentials(creds);
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(creds.password).catch(() => {});
+        }
+        toast.success(
+          'Técnico y cuenta creados',
+          `Usuario: ${creds.username}. Contraseña copiada al portapapeles.`,
+        );
+      } catch (cognitoErr) {
+        toast.error(
+          'Técnico guardado en BD, pero falló el registro en Cognito',
+          normalizeApiError(cognitoErr).message,
+        );
+      }
     } catch (err) {
       toast.error('No se pudo registrar el técnico', normalizeApiError(err).message);
     } finally {
@@ -611,6 +643,8 @@ export function useMaintenance() {
     techErrors,
     savingTech,
     handleCreateTechnician,
+    createdTechCredentials,
+    setCreatedTechCredentials,
     technicianById,
     technicianOptions,
     vehicleById,
