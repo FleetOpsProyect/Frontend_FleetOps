@@ -4,11 +4,9 @@ import {
   FiFilePlus,
   FiRefreshCw,
   FiRepeat,
-  FiXCircle,
 } from 'react-icons/fi';
 import { useToast } from '../context/ToastContext';
 import {
-  cancelDocument,
   checkEntityCompliance,
   createDocument,
   listDocuments,
@@ -32,7 +30,6 @@ import { Input } from './Input';
 import { LoadingState } from './LoadingState';
 import { Modal } from './Modal';
 import { StatusText } from './StatusText';
-import { TextArea } from './TextArea';
 
 const VEHICLE_REQUIRED_TYPES: DocumentType[] = [
   'SOAT',
@@ -63,7 +60,6 @@ type DocActionMode =
   | { kind: 'create'; docType: DocumentType }
   | { kind: 'edit'; doc: FleetDocument }
   | { kind: 'renew'; doc: FleetDocument }
-  | { kind: 'cancel'; doc: FleetDocument }
   | null;
 
 export function EntityDocumentsPanel({
@@ -89,7 +85,6 @@ export function EntityDocumentsPanel({
     issue_date: getTodayDateInput(0),
     expiration_date: getTodayDateInput(365),
     license_category: 'C1',
-    cancel_reason: '',
   });
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -151,7 +146,6 @@ export function EntityDocumentsPanel({
       issue_date: getTodayDateInput(0),
       expiration_date: docType === 'PROPERTY_CARD' ? '' : getTodayDateInput(365),
       license_category: 'C1',
-      cancel_reason: '',
     });
     setFormErrors({});
     setAction({ kind: 'create', docType });
@@ -164,7 +158,6 @@ export function EntityDocumentsPanel({
       issue_date: doc.issue_date ?? getTodayDateInput(0),
       expiration_date: doc.expiration_date ?? '',
       license_category: doc.license_category || 'C1',
-      cancel_reason: '',
     });
     setFormErrors({});
     setAction({ kind: 'edit', doc });
@@ -177,16 +170,9 @@ export function EntityDocumentsPanel({
       issue_date: getTodayDateInput(0),
       expiration_date: getTodayDateInput(365),
       license_category: doc.license_category || 'C1',
-      cancel_reason: '',
     });
     setFormErrors({});
     setAction({ kind: 'renew', doc });
-  };
-
-  const openCancel = (doc: FleetDocument) => {
-    setForm((prev) => ({ ...prev, cancel_reason: '' }));
-    setFormErrors({});
-    setAction({ kind: 'cancel', doc });
   };
 
   const handleSubmitAction = async (event: FormEvent) => {
@@ -194,31 +180,25 @@ export function EntityDocumentsPanel({
     if (!action) return;
 
     const errors: Record<string, string> = {};
-    if (action.kind === 'cancel') {
-      if (form.cancel_reason.trim().length < 10) {
-        errors.cancel_reason = 'El motivo debe tener al menos 10 caracteres.';
+    const docType = action.kind === 'create' ? action.docType : action.doc.document_type;
+    if (!form.document_number.trim()) {
+      errors.document_number = 'Ingresa el número de documento.';
+    }
+    if (!form.issuing_entity.trim()) {
+      errors.issuing_entity = 'Indica la entidad emisora.';
+    }
+    if (!form.issue_date) {
+      errors.issue_date = 'Selecciona la fecha de expedición.';
+    }
+    if (docType !== 'PROPERTY_CARD') {
+      if (!form.expiration_date) {
+        errors.expiration_date = 'La fecha de vencimiento es obligatoria.';
+      } else if (form.issue_date && !isValidDateRange(form.issue_date, form.expiration_date, false)) {
+        errors.expiration_date = 'El vencimiento debe ser posterior a la expedición.';
       }
-    } else {
-      const docType = action.kind === 'create' ? action.docType : action.doc.document_type;
-      if (!form.document_number.trim()) {
-        errors.document_number = 'Ingresa el número de documento.';
-      }
-      if (!form.issuing_entity.trim()) {
-        errors.issuing_entity = 'Indica la entidad emisora.';
-      }
-      if (!form.issue_date) {
-        errors.issue_date = 'Selecciona la fecha de expedición.';
-      }
-      if (docType !== 'PROPERTY_CARD') {
-        if (!form.expiration_date) {
-          errors.expiration_date = 'La fecha de vencimiento es obligatoria.';
-        } else if (form.issue_date && !isValidDateRange(form.issue_date, form.expiration_date, false)) {
-          errors.expiration_date = 'El vencimiento debe ser posterior a la expedición.';
-        }
-      }
-      if (docType === 'DRIVER_LICENSE' && !form.license_category) {
-        errors.license_category = 'Selecciona la categoría de licencia.';
-      }
+    }
+    if (docType === 'DRIVER_LICENSE' && !form.license_category) {
+      errors.license_category = 'Selecciona la categoría de licencia.';
     }
 
     setFormErrors(errors);
@@ -261,9 +241,6 @@ export function EntityDocumentsPanel({
             action.doc.document_type === 'DRIVER_LICENSE' ? form.license_category : undefined,
         });
         toast.success('Documento renovado', 'El anterior pasó a estado Reemplazado.');
-      } else if (action.kind === 'cancel') {
-        await cancelDocument(action.doc.document_id, form.cancel_reason.trim());
-        toast.success('Documento anulado', 'Conservado en el historial de auditoría.');
       }
 
       setAction(null);
@@ -431,15 +408,6 @@ export function EntityDocumentsPanel({
                           Renovar
                         </Button>
                       ) : null}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openCancel(doc)}
-                        className="text-red-700 hover:bg-red-50 hover:text-red-800"
-                        icon={<FiXCircle className="h-3 w-3" />}
-                      >
-                        Anular
-                      </Button>
                     </>
                   )}
                 </div>
@@ -477,7 +445,7 @@ export function EntityDocumentsPanel({
         </details>
       ) : null}
 
-      {/* Modal unificado de Agregar / Editar / Renovar / Anular */}
+      {/* Modal unificado de Agregar / Editar / Renovar */}
       <Modal
         open={Boolean(action)}
         onClose={() => setAction(null)}
@@ -488,12 +456,10 @@ export function EntityDocumentsPanel({
               ? `Editar ${getDocumentTypeLabel(action.doc.document_type)}`
               : action?.kind === 'renew'
                 ? `Renovar ${getDocumentTypeLabel(action.doc.document_type)}`
-                : action?.kind === 'cancel'
-                  ? `Anular ${getDocumentTypeLabel(action.doc.document_type)}`
-                  : ''
+                : ''
         }
         subtitle={ownerLabel}
-        size={action?.kind === 'cancel' ? 'sm' : 'md'}
+        size="md"
         footer={
           <>
             <Button variant="secondary" onClick={() => setAction(null)} disabled={submitting}>
@@ -502,38 +468,20 @@ export function EntityDocumentsPanel({
             <Button
               type="submit"
               form="entity-doc-action-form"
-              variant={action?.kind === 'cancel' ? 'danger' : 'primary'}
+              variant="primary"
               loading={submitting}
             >
               {action?.kind === 'create'
                 ? 'Guardar documento'
                 : action?.kind === 'edit'
                   ? 'Guardar cambios'
-                  : action?.kind === 'renew'
-                    ? 'Confirmar renovación'
-                    : 'Confirmar anulación'}
+                  : 'Confirmar renovación'}
             </Button>
           </>
         }
       >
         <form id="entity-doc-action-form" onSubmit={handleSubmitAction} noValidate className="space-y-4">
-          {action?.kind === 'cancel' ? (
-            <>
-              <p className="text-xs leading-relaxed text-slate-600">
-                El documento <strong>{action.doc.document_number}</strong> quedará marcado como{' '}
-                <strong>Anulado</strong> en el historial de auditoría.
-              </p>
-              <TextArea
-                label="Motivo de anulación (mínimo 10 caracteres)"
-                name="cancelReason"
-                value={form.cancel_reason}
-                onChange={(e) => setForm((p) => ({ ...p, cancel_reason: e.target.value }))}
-                placeholder="Ej. Registrado con fecha de vencimiento incorrecta…"
-                error={formErrors.cancel_reason}
-                required
-              />
-            </>
-          ) : action ? (
+          {action ? (
             <>
               <Input
                 label="Número de documento / póliza"

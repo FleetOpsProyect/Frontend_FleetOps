@@ -6,7 +6,6 @@ import {
   FiRefreshCw,
   FiRepeat,
   FiSearch,
-  FiXCircle,
 } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
@@ -18,7 +17,6 @@ import { PageHeader } from '../../../shared/components/PageHeader';
 import { RowActionMenu, type RowActionItem } from '../../../shared/components/RowActionMenu';
 import { StatusText } from '../../../shared/components/StatusText';
 import { TabNav } from '../../../shared/components/TabNav';
-import { TextArea } from '../../../shared/components/TextArea';
 import type {
   DocumentOwnerType,
   ExpiringDocumentItem,
@@ -84,12 +82,6 @@ export function DocumentsView() {
     renewing,
     openRenewDoc,
     handleRenewDoc,
-    cancelDocTarget,
-    setCancelDocTarget,
-    cancelReason,
-    setCancelReason,
-    cancellingDoc,
-    handleCancelDocument,
     horizonDays,
     setHorizonDays,
     expiringDocs,
@@ -225,12 +217,6 @@ export function DocumentsView() {
                 },
               ]
             : []),
-          {
-            label: 'Anular',
-            icon: <FiXCircle className="h-3.5 w-3.5" />,
-            variant: 'danger',
-            onClick: () => setCancelDocTarget(row),
-          },
         ];
         return <RowActionMenu actions={actions} ariaLabel={`Acciones para ${row.document_number}`} />;
       },
@@ -736,53 +722,6 @@ export function DocumentsView() {
               onChange={(v) => setRenewForm((p) => ({ ...p, license_category: v }))}
             />
           ) : null}
-        </form>
-      </Modal>
-
-      {/* Modal: Anular documento */}
-      <Modal
-        open={Boolean(cancelDocTarget)}
-        onClose={() => setCancelDocTarget(null)}
-        title="Anular documento"
-        subtitle={
-          cancelDocTarget
-            ? `${getDocumentTypeLabel(cancelDocTarget.document_type)} · ${cancelDocTarget.document_number}`
-            : undefined
-        }
-        size="sm"
-        footer={
-          <>
-            <Button
-              variant="secondary"
-              onClick={() => setCancelDocTarget(null)}
-              disabled={cancellingDoc}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="submit"
-              form="cancel-document-form"
-              variant="danger"
-              loading={cancellingDoc}
-            >
-              Confirmar anulación
-            </Button>
-          </>
-        }
-      >
-        <form id="cancel-document-form" onSubmit={handleCancelDocument} className="space-y-4">
-          <p className="text-xs leading-relaxed text-slate-600">
-            El documento quedará inactivo en el historial de auditoría. Si era obligatorio, la
-            entidad asociada puede pasar a estado inactivo hasta registrar uno vigente.
-          </p>
-          <TextArea
-            label="Motivo de anulación (mínimo 10 caracteres)"
-            name="cancelReason"
-            value={cancelReason}
-            onChange={(e) => setCancelReason(e.target.value)}
-            placeholder="Ej. Póliza reemplazada por error de digitación en vigencia…"
-            required
-          />
         </form>
       </Modal>
     </div>

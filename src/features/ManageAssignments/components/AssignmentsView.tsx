@@ -1,7 +1,6 @@
-import { FiEye, FiPlus, FiRefreshCw, FiRotateCcw, FiXCircle } from 'react-icons/fi';
+import { FiEye, FiPlus, FiRefreshCw, FiRotateCcw } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
-import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { CopyableId } from '../../../shared/components/CopyableId';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
@@ -53,10 +52,6 @@ export function AssignmentsView() {
     detail,
     setDetail,
     openDetail,
-    cancelTarget,
-    setCancelTarget,
-    cancelling,
-    handleConfirmCancel,
   } = useAssignments();
 
   const columns: TableColumn<Assignment>[] = [
@@ -120,16 +115,6 @@ export function AssignmentsView() {
             icon: <FiEye className="h-3.5 w-3.5" />,
             onClick: () => openDetail(row),
           },
-          ...(row.status.toUpperCase() === 'PENDIENTE'
-            ? [
-                {
-                  label: 'Cancelar asignación',
-                  icon: <FiXCircle className="h-3.5 w-3.5" />,
-                  variant: 'danger' as const,
-                  onClick: () => setCancelTarget(row),
-                },
-              ]
-            : []),
         ];
         return <RowActionMenu actions={actions} ariaLabel={`Acciones para asignación ${row.id}`} />;
       },
@@ -357,20 +342,6 @@ export function AssignmentsView() {
           </dl>
         ) : null}
       </Modal>
-
-      <ConfirmDialog
-        open={Boolean(cancelTarget)}
-        onClose={() => setCancelTarget(null)}
-        onConfirm={handleConfirmCancel}
-        loading={cancelling}
-        title="Cancelar asignación"
-        message={
-          cancelTarget
-            ? `¿Confirmas la cancelación de la asignación ${cancelTarget.id}? Se conservará en el historial con estado CANCELADA.`
-            : ''
-        }
-        confirmLabel="Cancelar asignación"
-      />
     </div>
   );
 }

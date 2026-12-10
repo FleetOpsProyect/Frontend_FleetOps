@@ -1,7 +1,6 @@
-import { FiRefreshCw, FiSend, FiXCircle } from 'react-icons/fi';
+import { FiRefreshCw, FiSend } from 'react-icons/fi';
 import { AlertBanner } from '../../../shared/components/AlertBanner';
 import { Button } from '../../../shared/components/Button';
-import { ConfirmDialog } from '../../../shared/components/ConfirmDialog';
 import { CustomSelect } from '../../../shared/components/CustomSelect';
 import { DataTable, type TableColumn } from '../../../shared/components/DataTable';
 import { Input } from '../../../shared/components/Input';
@@ -39,12 +38,8 @@ export function EmployeePortalView() {
     setForm,
     formErrors,
     submitting,
-    cancelTarget,
-    setCancelTarget,
-    cancelling,
     loadAssignments,
     handleSubmit,
-    confirmCancel,
   } = useEmployeePortal();
 
   const columns: TableColumn<Assignment>[] = [
@@ -91,26 +86,6 @@ export function EmployeePortalView() {
       key: 'status',
       header: 'Estado',
       render: (row) => <StatusText status={row.status} />,
-    },
-    {
-      key: 'actions',
-      header: 'Acción',
-      align: 'right',
-      render: (row) => {
-        const isPending = row.status.toUpperCase() === 'PENDIENTE';
-        if (!isPending) return <span className="text-xs text-slate-400">—</span>;
-        return (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setCancelTarget(row)}
-            icon={<FiXCircle className="h-3.5 w-3.5 text-red-700" />}
-            className="text-red-700 hover:bg-red-50 hover:text-red-800"
-          >
-            Cancelar
-          </Button>
-        );
-      },
     },
   ];
 
@@ -235,20 +210,6 @@ export function EmployeePortalView() {
           />
         </section>
       </div>
-
-      <ConfirmDialog
-        open={Boolean(cancelTarget)}
-        onClose={() => setCancelTarget(null)}
-        onConfirm={confirmCancel}
-        loading={cancelling}
-        title="Cancelar asignación pendiente"
-        message={
-          cancelTarget
-            ? `La asignación ${cancelTarget.id} pasará a estado CANCELADA y liberará el vehículo y conductor reservados. ¿Deseas continuar?`
-            : ''
-        }
-        confirmLabel="Sí, cancelar asignación"
-      />
     </div>
   );
 }
