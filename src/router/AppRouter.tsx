@@ -43,6 +43,9 @@ const TelemetryAuditPage = lazy(() =>
 const ExecutiveReportsPage = lazy(() =>
   import('../page/ExecutiveReportsPage').then((m) => ({ default: m.ExecutiveReportsPage })),
 );
+const UsersPage = lazy(() =>
+  import('../page/UsersPage').then((m) => ({ default: m.UsersPage })),
+);
 
 function RootRedirect() {
   const { isAuthenticated, session } = useAuth();
@@ -175,6 +178,15 @@ export function AppRouter() {
             element={
               <PrivateRoute allowedRoles={['MANAGEMENT', 'FLEET_ADMIN']}>
                 <ExecutiveReportsPage />
+              </PrivateRoute>
+            }
+          />
+
+          <Route
+            path="/usuarios"
+            element={
+              <PrivateRoute allowedRoles={['FLEET_ADMIN']}>
+                <UsersPage />
               </PrivateRoute>
             }
           />

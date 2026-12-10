@@ -11,6 +11,7 @@ import {
   FiShield,
   FiTool,
   FiTruck,
+  FiUserCheck,
   FiUsers,
 } from 'react-icons/fi';
 import type { UserRole } from '../shared/types/domain';
@@ -107,6 +108,13 @@ export const APP_NAVIGATION: NavRouteItem[] = [
     section: 'Analítica y gerencia',
     icon: FiBarChart2,
     allowedRoles: ['MANAGEMENT', 'FLEET_ADMIN'],
+  },
+  {
+    path: '/usuarios',
+    label: 'Usuarios y accesos',
+    section: 'Configuración',
+    icon: FiUserCheck,
+    allowedRoles: ['FLEET_ADMIN'],
   },
 ];
 
