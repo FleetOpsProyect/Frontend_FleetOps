@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useToast } from '../../../shared/context/ToastContext';
 import { useDebounce } from '../../../shared/hooks/useDebounce';
-import type { Assignment, NormalizedApiError } from '../../../shared/types/domain';
+import type { Assignment, Driver, NormalizedApiError, Vehicle } from '../../../shared/types/domain';
 import { normalizeApiError } from '../../../shared/utils/errorHandler';
 import { getTodayDateInput } from '../../../shared/utils/formatters';
+import { fetchAllPages } from '../../../shared/utils/pagination';
+import { listDrivers } from '../../ManageDriversDocs/services/driversDocsService';
+import { listVehicles } from '../../ManageVehicles/services/vehiclesService';
 import {
   cancelAssignmentAdmin,
   createAdminAssignment,
@@ -16,6 +19,8 @@ export function useAssignments() {
   const toast = useToast();
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [vehiclesById, setVehiclesById] = useState<Record<string, Vehicle>>({});
+  const [driversById, setDriversById] = useState<Record<string, Driver>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<NormalizedApiError | null>(null);
 
@@ -61,6 +66,29 @@ export function useAssignments() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    let active = true;
+    Promise.allSettled([
+      fetchAllPages((p, s) => listVehicles({ page: p, size: s }), { pageSize: 100 }),
+      fetchAllPages((p, s) => listDrivers({ page: p, size: s }), { pageSize: 100 }),
+    ]).then(([vRes, dRes]) => {
+      if (!active) return;
+      if (vRes.status === 'fulfilled') {
+        const vMap: Record<string, Vehicle> = {};
+        for (const v of vRes.value) vMap[v.vehicle_id] = v;
+        setVehiclesById(vMap);
+      }
+      if (dRes.status === 'fulfilled') {
+        const dMap: Record<string, Driver> = {};
+        for (const d of dRes.value) dMap[d.id] = d;
+        setDriversById(dMap);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleCreate = async (event: FormEvent) => {
     event.preventDefault();
@@ -116,14 +144,26 @@ export function useAssignments() {
   const filtered = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     if (!q) return assignments;
-    return assignments.filter(
-      (a) =>
-        a.id.toLowerCase().includes(q) ||
-        a.employee_id.toLowerCase().includes(q) ||
-        (a.vehicle_id ?? '').toLowerCase().includes(q) ||
-        (a.driver_id ?? '').toLowerCase().includes(q),
-    );
-  }, [assignments, debouncedSearch]);
+    return assignments.filter((a) => {
+      const veh = a.vehicle_id ? vehiclesById[a.vehicle_id] : undefined;
+      const drv = a.driver_id ? driversById[a.driver_id] : undefined;
+      const hay = [
+        a.id,
+        a.employee_id,
+        a.vehicle_id,
+        a.driver_id,
+        veh?.plate,
+        veh?.brand,
+        veh?.model,
+        drv?.full_name,
+        drv?.document_number,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [assignments, debouncedSearch, vehiclesById, driversById]);
 
   const counters = useMemo(() => {
     let pending = 0;
@@ -150,6 +190,8 @@ export function useAssignments() {
 
   return {
     assignments: filtered,
+    vehiclesById,
+    driversById,
     counters,
     loading,
     loadError,

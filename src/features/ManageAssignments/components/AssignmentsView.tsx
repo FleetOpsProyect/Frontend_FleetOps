@@ -27,6 +27,8 @@ import '../styles/assignments.css';
 export function AssignmentsView() {
   const {
     assignments,
+    vehiclesById,
+    driversById,
     counters,
     loading,
     loadError,
@@ -72,23 +74,57 @@ export function AssignmentsView() {
     {
       key: 'driver',
       header: 'Conductor',
-      render: (row) => (
-        <span className="text-xs text-slate-600 tabular-nums">
-          {row.driver_id ? formatShortId(row.driver_id) : '—'}
-        </span>
-      ),
+      render: (row) => {
+        if (!row.driver_id) return <span className="text-xs text-slate-400">Sin asignar</span>;
+        const drv = driversById[row.driver_id];
+        if (!drv) {
+          return (
+            <span className="text-xs text-slate-600 tabular-nums" title={row.driver_id}>
+              {formatShortId(row.driver_id)}
+            </span>
+          );
+        }
+        return (
+          <div className="min-w-0">
+            <p className="truncate text-xs font-medium text-slate-900">{drv.full_name}</p>
+            <p className="truncate text-[11px] text-slate-400 tabular-nums">
+              {drv.document_number}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: 'vehicle',
       header: 'Vehículo',
-      render: (row) => (
-        <div>
-          <p className="text-xs font-medium text-slate-800">{getVehicleTypeLabel(row.vehicle_type)}</p>
-          <p className="text-xs text-slate-500 tabular-nums">
-            {row.vehicle_id ? formatShortId(row.vehicle_id) : '—'}
-          </p>
-        </div>
-      ),
+      render: (row) => {
+        const veh = row.vehicle_id ? vehiclesById[row.vehicle_id] : undefined;
+        if (veh) {
+          return (
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-slate-900 tabular-nums" translate="no">
+                {veh.plate}
+                <span className="font-normal text-slate-600">
+                  {' '}· {veh.brand} {veh.model}
+                </span>
+              </p>
+              <p className="truncate text-[11px] text-slate-400">
+                {getVehicleTypeLabel(veh.vehicle_type || row.vehicle_type)}
+              </p>
+            </div>
+          );
+        }
+        return (
+          <div>
+            <p className="text-xs font-medium text-slate-800">
+              {getVehicleTypeLabel(row.vehicle_type)}
+            </p>
+            <p className="text-[11px] text-slate-400 tabular-nums">
+              {row.vehicle_id ? formatShortId(row.vehicle_id) : 'Por confirmar'}
+            </p>
+          </div>
+        );
+      },
     },
     {
       key: 'dates',
@@ -309,9 +345,19 @@ export function AssignmentsView() {
             </div>
             <div className="sm:col-span-2">
               <dt className="text-slate-500">Vehículo asignado</dt>
-              <dd className="mt-1">
+              <dd className="mt-1 space-y-1">
                 {detail.vehicle_id ? (
-                  <CopyableId value={detail.vehicle_id} />
+                  <>
+                    {vehiclesById[detail.vehicle_id] ? (
+                      <p className="text-xs font-semibold text-slate-900">
+                        {vehiclesById[detail.vehicle_id].plate} ·{' '}
+                        {vehiclesById[detail.vehicle_id].brand}{' '}
+                        {vehiclesById[detail.vehicle_id].model} (
+                        {vehiclesById[detail.vehicle_id].year})
+                      </p>
+                    ) : null}
+                    <CopyableId value={detail.vehicle_id} />
+                  </>
                 ) : (
                   <span className="text-slate-500">Por confirmar</span>
                 )}
@@ -319,9 +365,17 @@ export function AssignmentsView() {
             </div>
             <div className="sm:col-span-2">
               <dt className="text-slate-500">Conductor asignado</dt>
-              <dd className="mt-1">
+              <dd className="mt-1 space-y-1">
                 {detail.driver_id ? (
-                  <CopyableId value={detail.driver_id} />
+                  <>
+                    {driversById[detail.driver_id] ? (
+                      <p className="text-xs font-semibold text-slate-900">
+                        {driversById[detail.driver_id].full_name} · C.C.{' '}
+                        {driversById[detail.driver_id].document_number}
+                      </p>
+                    ) : null}
+                    <CopyableId value={detail.driver_id} />
+                  </>
                 ) : (
                   <span className="text-slate-500">Por confirmar</span>
                 )}
