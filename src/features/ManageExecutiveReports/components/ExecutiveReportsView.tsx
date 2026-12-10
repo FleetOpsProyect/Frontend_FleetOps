@@ -202,7 +202,14 @@ export function ExecutiveReportsView() {
       </section>
 
       {/* Controles de periodo */}
-      <section className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4 sm:items-end">
+      <section className="relative z-20 grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <CustomSelect
+          label="Reporte"
+          value={seccion}
+          searchable={false}
+          options={SECCIONES.map((s) => ({ value: s.id, label: s.label, icon: s.icon }))}
+          onChange={(v) => setSeccion(v as Seccion)}
+        />
         <CustomSelect
           label="Periodo del reporte"
           value={rango}
@@ -233,30 +240,6 @@ export function ExecutiveReportsView() {
           </Button>
         </div>
       </section>
-
-      {/* Selector de reporte específico */}
-      <nav
-        className="flex gap-1.5 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5"
-        aria-label="Tipo de reporte"
-      >
-        {SECCIONES.map((s) => {
-          const activa = seccion === s.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSeccion(s.id)}
-              aria-pressed={activa}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-                activa ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-              }`}
-            >
-              {s.icon}
-              {s.label}
-            </button>
-          );
-        })}
-      </nav>
 
       {error ? (
         <AlertBanner

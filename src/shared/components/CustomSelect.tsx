@@ -1,10 +1,12 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { FiCheck, FiChevronDown, FiSearch } from 'react-icons/fi';
 
 export interface SelectOption {
   value: string;
   label: string;
   description?: string;
+  /** Ícono opcional que se muestra a la izquierda de la etiqueta. */
+  icon?: ReactNode;
 }
 
 interface CustomSelectProps {
@@ -161,8 +163,15 @@ export function CustomSelect({
           error ? 'border-red-500' : 'border-slate-300'
         }`}
       >
-        <span className={`truncate ${selectedOption ? 'text-slate-900' : 'text-slate-400'}`}>
-          {selectedOption ? selectedOption.label : placeholder}
+        <span
+          className={`flex min-w-0 items-center gap-2 ${selectedOption ? 'text-slate-900' : 'text-slate-400'}`}
+        >
+          {selectedOption?.icon ? (
+            <span className="shrink-0 text-slate-500" aria-hidden="true">
+              {selectedOption.icon}
+            </span>
+          ) : null}
+          <span className="truncate">{selectedOption ? selectedOption.label : placeholder}</span>
         </span>
         <FiChevronDown
           className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-150 ${
@@ -213,13 +222,20 @@ export function CustomSelect({
                     onClick={() => handleSelect(opt.value)}
                     className="fleet-select-option flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-sm text-slate-700"
                   >
-                    <div className="min-w-0">
-                      <div className="truncate">{opt.label}</div>
-                      {opt.description ? (
-                        <div className="truncate text-[11px] text-slate-400 tabular-nums">
-                          {opt.description}
-                        </div>
+                    <div className="flex min-w-0 items-center gap-2">
+                      {opt.icon ? (
+                        <span className="shrink-0 text-slate-400" aria-hidden="true">
+                          {opt.icon}
+                        </span>
                       ) : null}
+                      <div className="min-w-0">
+                        <div className="truncate">{opt.label}</div>
+                        {opt.description ? (
+                          <div className="truncate text-[11px] text-slate-400 tabular-nums">
+                            {opt.description}
+                          </div>
+                        ) : null}
+                      </div>
                     </div>
                     {isSelected ? (
                       <FiCheck className="h-3.5 w-3.5 shrink-0 text-[#15803D]" aria-hidden="true" />
