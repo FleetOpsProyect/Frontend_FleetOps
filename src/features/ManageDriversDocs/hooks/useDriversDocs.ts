@@ -11,8 +11,10 @@ import {
   createDriver,
   getDriverDetail,
   listDrivers,
+  provisionDriverCognito,
   releaseDriverMedicalHold,
   updateDriver,
+  type ProvisionedDriverCredentials,
 } from '../services/driversDocsService';
 import { validateDriverForm } from '../utils/driversDocsValidation';
 
@@ -46,6 +48,8 @@ export function useDriversDocs() {
   });
   const [driverFormErrors, setDriverFormErrors] = useState<Record<string, string>>({});
   const [savingDriver, setSavingDriver] = useState(false);
+  const [createdCredentials, setCreatedCredentials] =
+    useState<ProvisionedDriverCredentials | null>(null);
 
   const [medicalTarget, setMedicalTarget] = useState<Driver | null>(null);
   const [medicalNotes, setMedicalNotes] = useState('');
@@ -181,13 +185,36 @@ export function useDriversDocs() {
     setSavingDriver(true);
     try {
       if (isCreate) {
-        await createDriver({
+        const created = await createDriver({
           full_name: driverForm.full_name.trim(),
           document_number: driverForm.document_number.trim(),
           email: driverForm.email.trim(),
           phone: driverForm.phone.trim() || undefined,
         });
-        toast.success('Conductor registrado', 'Estado inicial Activo asignado correctamente.');
+        setDriverModalMode(null);
+        await loadDrivers();
+
+        try {
+          const creds = await provisionDriverCognito({
+            driver_id: created.id,
+            email: created.email,
+            document_number: created.document_number,
+            full_name: created.full_name,
+          });
+          setCreatedCredentials(creds);
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(creds.password).catch(() => {});
+          }
+          toast.success(
+            'Conductor y cuenta Cognito creados',
+            `Usuario: ${creds.username}. Contraseña copiada al portapapeles.`,
+          );
+        } catch (cognitoErr) {
+          toast.error(
+            'Conductor guardado en BD, pero falló el registro en Cognito',
+            normalizeApiError(cognitoErr).message,
+          );
+        }
       } else if (editingDriver) {
         await updateDriver(editingDriver.id, {
           full_name: driverForm.full_name.trim(),
@@ -195,9 +222,9 @@ export function useDriversDocs() {
           phone: driverForm.phone.trim() || undefined,
         });
         toast.success('Datos de conductor actualizados');
+        setDriverModalMode(null);
+        await loadDrivers();
       }
-      setDriverModalMode(null);
-      await loadDrivers();
     } catch (err) {
       const normalized = normalizeApiError(err);
       setDriverFormErrors((p) => ({ ...p, ...normalized.fields }));
@@ -277,6 +304,8 @@ export function useDriversDocs() {
     setDriverForm,
     driverFormErrors,
     savingDriver,
+    createdCredentials,
+    setCreatedCredentials,
     openCreateDriver,
     openEditDriver,
     handleSaveDriver,

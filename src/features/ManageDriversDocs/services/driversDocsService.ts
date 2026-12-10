@@ -50,6 +50,23 @@ export async function createDriver(payload: {
   return data;
 }
 
+export interface ProvisionedDriverCredentials {
+  username: string;
+  password: string;
+  driver_id: string;
+  group?: string;
+}
+
+export async function provisionDriverCognito(payload: {
+  driver_id: string;
+  email: string;
+  document_number: string;
+  full_name: string;
+}): Promise<ProvisionedDriverCredentials> {
+  const { data } = await apiClient.post<ProvisionedDriverCredentials>('/provision-driver', payload);
+  return data;
+}
+
 export async function updateDriver(
   driverId: string,
   payload: { full_name: string; email: string; phone?: string },

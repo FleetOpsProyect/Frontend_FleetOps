@@ -50,6 +50,8 @@ export function DriversDocsView() {
     setDriverForm,
     driverFormErrors,
     savingDriver,
+    createdCredentials,
+    setCreatedCredentials,
     openCreateDriver,
     openEditDriver,
     handleSaveDriver,
@@ -376,6 +378,43 @@ export function DriversDocsView() {
             onChange={(e) => setMedicalNotes(e.target.value)}
           />
         </div>
+      </Modal>
+
+      {/* Modal: Credenciales Cognito generadas automáticamente */}
+      <Modal
+        open={Boolean(createdCredentials)}
+        onClose={() => setCreatedCredentials(null)}
+        title="Cuenta de acceso creada en Cognito"
+        subtitle="La contraseña ya se copió automáticamente al portapapeles. Guárdala antes de cerrar."
+        size="sm"
+        footer={
+          <Button onClick={() => setCreatedCredentials(null)}>
+            Entendido
+          </Button>
+        }
+      >
+        {createdCredentials ? (
+          <dl className="space-y-3 text-xs">
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+              <dt className="text-slate-500">Usuario de acceso</dt>
+              <dd className="mt-1">
+                <CopyableId value={createdCredentials.username} labelPrefix="Usuario" />
+              </dd>
+            </div>
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+              <dt className="text-slate-500">Contraseña asignada</dt>
+              <dd className="mt-1">
+                <CopyableId value={createdCredentials.password} labelPrefix="Contraseña" />
+              </dd>
+            </div>
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+              <dt className="text-slate-500">ID vinculado (custom:driver_id)</dt>
+              <dd className="mt-1">
+                <CopyableId value={createdCredentials.driver_id} />
+              </dd>
+            </div>
+          </dl>
+        ) : null}
       </Modal>
     </div>
   );
